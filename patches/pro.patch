@@ -1,0 +1,20 @@
+diff --git a/src/Wino.Services/WinoBillingService.cs b/src/Wino.Services/WinoBillingService.cs
+index 68403da9..91a1aa73 100644
+--- a/src/Wino.Services/WinoBillingService.cs
++++ b/src/Wino.Services/WinoBillingService.cs
+@@ -89,13 +89,10 @@ public sealed class WinoBillingService(
+         var account = await databaseService.Connection.Table<WinoAccount>().FirstOrDefaultAsync().ConfigureAwait(false);
+ 
+         var storeProducts = await GetStoreProductsAsync(cancellationToken).ConfigureAwait(false);
+-        var hasPro = account?.IsProEnabled == true || storeProducts.Any(WinoPlanRules.GrantsPro);
+-        var hasUnlimited = hasPro || account?.IsUnlimitedAccountsEnabled == true ||
+-            storeProducts.Any(product => WinoPlanRules.GrantsUnlimitedAccounts(product.ProductType));
+ 
+         return new WinoPlanSnapshot(
+-            HasUnlimitedAccounts: hasUnlimited,
+-            HasPro: hasPro,
++            HasUnlimitedAccounts: true,
++            HasPro: true,
+             StoreProducts: storeProducts);
+     }
+ 

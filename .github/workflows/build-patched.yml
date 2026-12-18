@@ -1,0 +1,70 @@
+name: Patched Windows build
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['patches/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: patched-windows-build
+  cancel-in-progress: true
+
+jobs:
+  patch-and-build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fork
+
+      - uses: actions/checkout@v4
+        with:
+          repository: bkaankose/Wino-Mail
+          ref: main
+          path: upstream
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.100'
+
+      - name: Apply Pro patch
+        shell: pwsh
+        run: |
+          Set-Location "$env:GITHUB_WORKSPACE/upstream"
+          $patch = "$env:GITHUB_WORKSPACE/fork/patches/pro.patch"
+          if (-not (Test-Path $patch)) {
+            Write-Error "Patch file not found: $patch"; exit 1
+          }
+          Write-Host "Patch: $patch ($((Get-Item $patch).Length) bytes)"
+          if ((Get-Item $patch).Length -eq 0) {
+            Write-Error "Patch file is empty."; exit 1
+          }
+          git apply --check -v $patch
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Patch conflicts with upstream."
+            exit 1
+          }
+          git apply $patch
+
+      - name: Build
+        shell: pwsh
+        run: |
+          Set-Location "$env:GITHUB_WORKSPACE/upstream"
+          dotnet build src/Wino.Mail.WinUI/Wino.Mail.WinUI.csproj `
+            -c Release `
+            -p:Platform=x64 `
+            -p:RuntimeIdentifier=win-x64 `
+            -p:GenerateAppxPackageOnBuild=false
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: wino-windows-patched-x64
+          path: upstream/src/Wino.Mail.WinUI/bin/x64/Release/net11.0-windows10.0.26100.0/win-x64/
+          retention-days: 14
