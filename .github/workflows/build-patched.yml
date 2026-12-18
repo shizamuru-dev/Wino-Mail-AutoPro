@@ -1,12 +1,9 @@
 name: Patched Windows build
 
 on:
+  schedule:
+    - cron: '0 6 * * *'       # раз в сутки, 06:00 UTC
   workflow_dispatch:
-    inputs:
-      upload_as_zip:
-        description: "Zip the output"
-        type: boolean
-        default: true
   push:
     paths:
       - 'patches/**'
@@ -61,10 +58,7 @@ jobs:
           if (-not (Test-Path $src)) { Write-Error "Build output not found: $src"; exit 1 }
           New-Item -ItemType Directory -Path "$env:GITHUB_WORKSPACE/out" -Force | Out-Null
           Copy-Item -Path "$src\*" -Destination "$env:GITHUB_WORKSPACE/out" -Recurse -Force
-          if ('${{ inputs.upload_as_zip }}' -eq 'true') {
-            Compress-Archive -Path "$env:GITHUB_WORKSPACE/out\*" -DestinationPath "$env:GITHUB_WORKSPACE/wino-patched-win-x64.zip" -Force
-          }
-          Get-ChildItem "$env:GITHUB_WORKSPACE/out" | Select-Object -First 20 Name, Length | Format-Table | Out-String | Write-Host
+          Compress-Archive -Path "$env:GITHUB_WORKSPACE/out\*" -DestinationPath "$env:GITHUB_WORKSPACE/wino-patched-win-x64.zip" -Force
 
       - uses: actions/upload-artifact@v4
         if: success()
