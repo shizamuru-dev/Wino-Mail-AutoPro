@@ -58,6 +58,10 @@ public partial class MailService : BaseDatabaseService, IMailService
     private readonly IRecipientHistoryService _recipientHistoryService;
     private readonly IMailAttachmentIndexService _attachmentIndex;
     private readonly ILocalAiAvailability _localAiAvailability;
+    private readonly IMailRecipientReader _recipientReader;
+
+    // Files whose To line was looked up in this session, so a row that has none is not read again on every page.
+    private readonly ConcurrentDictionary<Guid, byte> _toDisplayLookups = new();
 
     private readonly ILogger _logger = Log.ForContext<MailService>();
 
@@ -79,8 +83,10 @@ public partial class MailService : BaseDatabaseService, IMailService
                        IScheduledSendService scheduledSends = null,
                        IMailFollowUpService followUps = null,
                        IMailAttachmentIndexService attachmentIndex = null,
-                       ILocalAiAvailability localAiAvailability = null) : base(databaseService, messenger)
+                       ILocalAiAvailability localAiAvailability = null,
+                       IMailRecipientReader recipientReader = null) : base(databaseService, messenger)
     {
+        _recipientReader = recipientReader;
         _localAiAvailability = localAiAvailability;
         _attachmentIndex = attachmentIndex;
         _followUps = followUps;
@@ -347,7 +353,8 @@ public partial class MailService : BaseDatabaseService, IMailService
     /// </summary>
     private async Task<MailListInitializationOptions> ScopePreFetchedToViewAsync(MailListInitializationOptions options, CancellationToken cancellationToken)
     {
-        if (!options.IsCategoryView && !options.IsSnoozedView)
+        var hasFileName = !string.IsNullOrWhiteSpace(options.AttachmentFileName);
+        if (!options.IsCategoryView && !options.IsSnoozedView && !hasFileName)
             return options;
 
         var candidates = options.PreFetchMailCopies.Where(mail => mail != null).ToList();
@@ -355,7 +362,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         if (candidates.Count > 0)
         {
             var categoryIds = options.IsCategoryView ? options.CategoryIds.Select(id => (object)id).ToList() : [];
-            var fixedParameters = categoryIds.Count + (options.IsSnoozedView ? 1 : 0);
+            var fixedParameters = categoryIds.Count + (options.IsSnoozedView ? 1 : 0) + (hasFileName ? 1 : 0);
             foreach (var chunk in SqliteVariableLimit.Batch(candidates.Select(mail => mail.UniqueId).Distinct(), fixedParameters: fixedParameters))
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -372,6 +379,14 @@ public partial class MailService : BaseDatabaseService, IMailService
                 {
                     sql.Append($" AND EXISTS (SELECT 1 FROM MailSnooze WHERE MailSnooze.SnoozedUntilUtc > ? AND {SnoozeMatchClause})");
                     parameters.Add(options.SnoozeNowUtc ?? DateTime.UtcNow);
+                }
+
+                // Online results usually have no MIME on the device yet, so their attachments are not indexed.
+                // Those are kept when they have attachments; Gmail and Outlook already matched the name on the server.
+                if (hasFileName)
+                {
+                    sql.Append($" AND ({AttachmentFileNameClause} OR (MailCopy.HasAttachments = 1 AND NOT EXISTS (SELECT 1 FROM MailAttachmentIndexState WHERE MailAttachmentIndexState.FileId = MailCopy.FileId)))");
+                    parameters.Add(ToAttachmentFileNamePattern(options.AttachmentFileName));
                 }
 
                 foreach (var mail in await Connection.QueryAsync<MailCopy>(sql.ToString(), [.. parameters]).ConfigureAwait(false))
@@ -549,6 +564,11 @@ public partial class MailService : BaseDatabaseService, IMailService
             parameters.Add(receivedBefore.UtcDateTime);
         }
         if (options.RequireAttachments) whereClauses.Add("MailCopy.HasAttachments = 1");
+        if (!string.IsNullOrWhiteSpace(options.AttachmentFileName))
+        {
+            whereClauses.Add(AttachmentFileNameClause);
+            parameters.Add(ToAttachmentFileNamePattern(options.AttachmentFileName));
+        }
         if (options.ReadStatus == MailReadStatusFilter.Unread) whereClauses.Add("MailCopy.IsRead = 0");
         if (options.ReadStatus == MailReadStatusFilter.Read) whereClauses.Add("MailCopy.IsRead = 1");
         if (options.RequireFlagged) whereClauses.Add("MailCopy.IsFlagged = 1");
@@ -787,6 +807,12 @@ public partial class MailService : BaseDatabaseService, IMailService
 
     private static string EscapeLike(string value)
         => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+
+    private const string AttachmentFileNameClause =
+        "EXISTS (SELECT 1 FROM MailAttachment WHERE MailAttachment.FileId = MailCopy.FileId AND MailAttachment.IsInline = 0 AND MailAttachment.NormalizedFileName LIKE ? ESCAPE '\\')";
+
+    private static string ToAttachmentFileNamePattern(string fileName)
+        => $"%{EscapeLike(MailAttachment.NormalizeFileName(fileName))}%";
 
     private static List<MailCopy> ApplyOptionsToPreFetchedMails(MailListInitializationOptions options, bool pinnedOnly = false)
     {
@@ -1175,6 +1201,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         await _sentMailReceiptService.PopulateReceiptStatesAsync(mails).ConfigureAwait(false);
         await HydrateIntelligenceMetadataAsync(mails, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
+        QueueToDisplayFill(mails);
 
         stopwatch.Stop();
         _logger.Debug(
@@ -1333,10 +1360,90 @@ public partial class MailService : BaseDatabaseService, IMailService
 
         AssignPropertiesFromCaches(mails, folderCache, accountCache, contactCache);
         await AssignIndexedAttachmentCountsAsync(mails).ConfigureAwait(false);
+        QueueToDisplayFill(mails);
         await _sentMailReceiptService.PopulateReceiptStatesAsync(mails).ConfigureAwait(false);
         await HydrateIntelligenceMetadataAsync(mails).ConfigureAwait(false);
 
         return mails;
+    }
+
+    /// <summary>
+    /// Sent and draft rows synchronized before the To line was stored have none. They are filled in the background
+    /// when they are listed: from the search index, then from MIME on the device. The server is never asked.
+    /// </summary>
+    private void QueueToDisplayFill(List<MailCopy> mails)
+    {
+        var pending = mails
+            .Where(mail => mail.ToDisplay == null && mail.FileId != Guid.Empty && mail.AssignedAccount != null &&
+                           MailRecipientDisplay.ShowsRecipients(mail) && _toDisplayLookups.TryAdd(mail.FileId, 0))
+            .ToList();
+
+        if (pending.Count > 0)
+            _ = Task.Run(() => FillToDisplayAsync(pending));
+    }
+
+    private async Task FillToDisplayAsync(List<MailCopy> mails)
+    {
+        try
+        {
+            var found = new Dictionary<Guid, string>();
+            foreach (var accountGroup in mails.GroupBy(mail => mail.AssignedAccount.Id))
+            {
+                var fileIds = accountGroup.Select(mail => mail.FileId).Distinct().ToList();
+                if (_recipientReader != null)
+                {
+                    foreach (var (fileId, display) in await _recipientReader.GetToDisplayAsync(accountGroup.Key, fileIds).ConfigureAwait(false))
+                        found[fileId] = display;
+                }
+
+                foreach (var fileId in fileIds.Where(fileId => !found.ContainsKey(fileId)))
+                {
+                    if (!await _mimeFileService.IsMimeExistAsync(accountGroup.Key, fileId).ConfigureAwait(false))
+                        continue;
+
+                    try
+                    {
+                        var information = await _mimeFileService.GetMimeMessageInformationAsync(fileId, accountGroup.Key).ConfigureAwait(false);
+                        using var message = information.MimeMessage;
+                        if (message.To.GetToDisplay() is { } display)
+                            found[fileId] = display;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Debug(ex, "Could not read the recipients of file {FileId}.", fileId);
+                    }
+                }
+            }
+
+            if (found.Count == 0)
+                return;
+
+            var updated = new List<MailCopy>();
+            foreach (var mail in mails)
+            {
+                if (!found.TryGetValue(mail.FileId, out var display))
+                    continue;
+
+                await Connection.ExecuteAsync(
+                    $"UPDATE {nameof(MailCopy)} SET {nameof(MailCopy.ToDisplay)} = ? WHERE {nameof(MailCopy.FileId)} = ? AND {nameof(MailCopy.ToDisplay)} IS NULL",
+                    display, mail.FileId).ConfigureAwait(false);
+                // A copy, because the listed item may hold this very instance and must see the change.
+                var copy = CloneMailCopy(mail);
+                copy.ToDisplay = display;
+                copy.DraftSyncState = mail.DraftSyncState;
+                copy.DraftSyncAttemptCount = mail.DraftSyncAttemptCount;
+                copy.LastDraftSyncAttemptUtc = mail.LastDraftSyncAttemptUtc;
+                copy.LastDraftSyncError = mail.LastDraftSyncError;
+                copy.IndexedAttachmentCount = mail.IndexedAttachmentCount;
+                updated.Add(copy);
+            }
+
+            ReportUpdatedMails(updated, MailCopyChangeFlags.ToDisplay);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Could not fill the recipients of {Count} listed mails.", mails.Count);
+        }
     }
 
     private async Task AssignIndexedAttachmentCountsAsync(List<MailCopy> mails)
@@ -1736,6 +1843,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             current.PreviewText = NormalizePreviewText(snapshot.PreviewText);
             current.FromAddress = snapshot.FromAddress;
             current.FromName = snapshot.FromName;
+            current.ToDisplay = snapshot.ToDisplay ?? current.ToDisplay;
             current.HasAttachments = snapshot.HasAttachments;
             current.Importance = snapshot.Importance;
             await Connection.UpdateAsync(current, typeof(MailCopy)).ConfigureAwait(false);
@@ -1826,6 +1934,9 @@ public partial class MailService : BaseDatabaseService, IMailService
             mailCopy.DraftSyncAttemptCount = existingMailCopy.DraftSyncAttemptCount;
             mailCopy.LastDraftSyncAttemptUtc = existingMailCopy.LastDraftSyncAttemptUtc;
             mailCopy.LastDraftSyncError = existingMailCopy.LastDraftSyncError;
+
+            // Not every provider sends recipients with a metadata change; keep the line already known.
+            mailCopy.ToDisplay ??= existingMailCopy.ToDisplay;
         }
 
         await Connection.UpdateAsync(mailCopy, typeof(MailCopy)).ConfigureAwait(false);
@@ -2336,6 +2447,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             InReplyTo = source.InReplyTo,
             FromName = source.FromName,
             FromAddress = source.FromAddress,
+            ToDisplay = source.ToDisplay,
             Subject = source.Subject,
             PreviewText = source.PreviewText,
             CreationDate = source.CreationDate,
@@ -3250,6 +3362,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             current.PreviewText = NormalizePreviewText(remoteCopy.PreviewText);
             current.FromName = remoteCopy.FromName;
             current.FromAddress = remoteCopy.FromAddress;
+            current.ToDisplay = remoteCopy.ToDisplay ?? current.ToDisplay;
             current.HasAttachments = remoteCopy.HasAttachments;
             current.Importance = remoteCopy.Importance;
             current.MessageId = remoteCopy.MessageId;

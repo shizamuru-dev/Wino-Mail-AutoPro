@@ -326,13 +326,14 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Resize the list (Windows: "Resize message list").
   - Open the date jump list (Windows).
   - See where a message of an expanded conversation lives: a message from another folder (Sent, Archive, Deleted) shows that folder's name next to its time (all platforms).
+  - See who sent mail and drafts went to: their rows show the recipients' names ("Anna, Ben") instead of your own name (all platforms). The To line is stored with each message (`MailCopy.ToDisplay`) when it is synchronized or its content is downloaded; older messages get it the first time they are listed, from the search index or the content on the device, never from the server.
 - **Where:** All platforms: Mail.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailListPage.xaml`, `src/Wino.Mail.ViewModels/MailListPageViewModel.cs`
 
 ### Message list settings
 - **What:** These are all on the Message List page:
-  - Mail density ("Mail Spacing": Compact, Medium, Spacious).
+  - Mail density ("Mail Spacing": Single Line Mode on Windows only, then Compact, Medium, Spacious). Single Line Mode puts the sender, subject, preview and date on one line with a small sender picture; calendar mail in it leaves out the event date line (`IPlatformCapabilities.SingleLineMailList`).
   - "Show Sender Avatars", with "Gravatar" and "Domain icons (Favicons)", and "Clear cached avatars". Senders with a verified brand logo show it instead ([Brand logos (BIMI)](#brand-logos-bimi)).
   - "Show Preview Text" and "Clock format".
   - "Show account name in combined account groups".
@@ -428,7 +429,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Search
 - **What:** Search mail. Options:
   - Scope: "Current folder", "Subfolders", "All folders".
-  - "Filters": "From", "Subject", "Keywords", "Date", "Read status", "Has attachments", "Flagged".
+  - "Filters": "From", "Subject", "File name" (Windows only), "Keywords", "Date", "Read status", "Has attachments", "Flagged".
+  - "File name" matches part of an attachment's name in mail whose content is on the device (`MailAttachment`). Online search sends it to Gmail (`filename:`) and Outlook (`attachment:`); other servers return mail with any attachment.
   - Local search first, then online search on the server on request ("Try online search.").
 - **Where:**
   - Windows: the search box above the message list.
@@ -669,6 +671,14 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - The address of each shared mailbox added to an Outlook account is listed as an alias. It can't be deleted or made primary here; removing the shared mailbox removes it.
   - Windows: an alias the server sends from your main address instead shows "Sent from your main address".
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/AliasManagementPage.xaml`, `src/Wino.Mail.WinUI/Dialogs/CreateAccountAliasDialog.xaml`
+
+### Send from a typed address
+- **What:** Type any address into the composer's "From" box and press Enter to send this message from it, for example a catch-all address of your own domain. The address is not added as an alias; a draft keeps it when opened again. An invalid address shows "Invalid Address" and the previous sender stays selected.
+- **Where:**
+  - Windows: the composer's "From" box.
+  - macOS and Linux: "Other address…" at the end of the composer's "From" menu opens "Send from another address", where you type the address and choose "OK". The "From" menu is shown for every account, also one without aliases.
+- **Needs:** A server that accepts the sender. IMAP servers usually do for addresses of your own domain; Gmail replaces senders it has not verified with your main address, and Outlook refuses them ("Send As" denied).
+- **Code:** `src/Wino.Mail.WinUI/Views/Mail/ComposePage.xaml`, `src/Wino.Mail.MacOS/Views/Mail/ComposePageViewController.cs`, `src/Wino.Mail.Linux/Views/Mail/Compose/ComposeView.Fields.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.cs` (`TrySelectFromAddress`, `PromptFromAddressAsync`)
 
 ### Shared mailboxes
 - **What:** Read and send mail from mailboxes your organization shares with you, such as a team or support address. You add a mailbox by its email address, with an optional name; Wino checks access before adding it. Its folders appear under the account in the folder list, and mail moves only within the same mailbox. "Rename" changes the name shown in the folder list and as the sender name. "Remove" removes the mailbox, its folders and its mail from this device only. The mailbox's node in the folder list is pinned by default, below the pinned folders; "Unpin" moves it with its folders into "More", and "Pin" brings it back. Right-click the node for "Pin" / "Unpin", "Rename" (the local name only), "Create folder" (a top-level folder in that mailbox), "Mark all as read" (its Inbox) and "Shared mailbox settings".
@@ -1325,13 +1335,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
     - Delete deletes
   - **Calendar, People, To Do defaults:** Ctrl+N new event / contact / task, Delete deletes.
   - **Fixed shortcuts:**
-    - Ctrl+F find in the open message.
+    - F5 synchronizes the current mode, like the title bar's synchronization button (Windows).
+    - Ctrl+F find in the open message; F3 and Shift+F3 find the next and previous match, Esc closes the find bar (Windows).
     - Ctrl+Shift+V pastes plain text in the composer (Windows).
     - Right and Left expand and collapse a conversation in the message list; Right on an expanded conversation moves to its first message, and Left on a message moves back to its conversation (Windows).
     - Cmd+, opens Settings on macOS; Ctrl+comma on Linux.
     - Cmd+1 to Cmd+4 switch modes on macOS.
     - Opt+Cmd+F searches on macOS.
   - **Global shortcuts** (Windows, macOS): the companion shortcut and the Wino Assistant voice and typing shortcuts. On Linux the Wino Assistant shortcuts (Ctrl+Alt+P, Ctrl+Alt+A) go through the desktop's GlobalShortcuts portal and also work as fixed keys while Wino Mail is in front.
+  - **Shortcuts in tooltips** (Windows): the tooltips of the reader's and the message list's action buttons, "New mail", "New event", "New contact", "Send", the title bar's synchronization button and the find bar name the shortcut, for example "Synchronize mail (F5)" or "Reply (Ctrl+R)". They follow the shortcuts set in Settings.
 - **Where:**
   - Windows, macOS, Linux, iPad: Settings > General > Keyboard Shortcuts.
   - iPhone, Android: not available.

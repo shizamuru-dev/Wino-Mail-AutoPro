@@ -412,7 +412,9 @@
                                     VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="ComposePageAppBarButton4"
                                     AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Send, Mode=OneTime}"
-                                    Command="{x:Bind ViewModel.SendCommand}">
+                                    Command="{x:Bind ViewModel.SendCommand}"
+                                    winuiHelpers:ShortcutToolTip.Action="Send"
+                                    winuiHelpers:ShortcutToolTip.Label="{x:Bind domain:Translator.Buttons_Send, Mode=OneTime}">
                                     <SplitButton.Resources>
                                         <ResourceDictionary>
                                             <ResourceDictionary.ThemeDictionaries>
@@ -772,9 +774,10 @@
                         Grid.Column="1"
                         AutomationProperties.AutomationId="AccountsComboBox"
                         AutomationProperties.Name="{x:Bind domain:Translator.ComposerFrom, Mode=OneTime}"
-                        IsEditable="False"
+                        IsEditable="True"
                         ItemsSource="{x:Bind ViewModel.AvailableAliases, Mode=OneWay}"
-                        SelectedItem="{x:Bind ViewModel.SelectedAlias, Mode=TwoWay}">
+                        SelectedItem="{x:Bind ViewModel.SelectedAlias, Mode=TwoWay}"
+                        TextSubmitted="FromAddressSubmitted">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="mail:MailAccountAlias">
                                 <TextBlock Text="{x:Bind AliasAddress}" />

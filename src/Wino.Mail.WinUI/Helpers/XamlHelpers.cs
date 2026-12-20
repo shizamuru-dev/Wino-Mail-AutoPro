@@ -130,12 +130,12 @@ public static class XamlHelpers
     public static Thickness GetMailGroupHeaderPadding()
         => (PreferencesService?.MailItemDisplayMode ?? MailListDisplayMode.Spacious) switch
         {
-            MailListDisplayMode.Compact => new Thickness(12, 8, 12, 8),
+            MailListDisplayMode.Compact or MailListDisplayMode.SingleLine => new Thickness(12, 8, 12, 8),
             MailListDisplayMode.Medium => new Thickness(12, 10, 12, 10),
             _ => new Thickness(12),
         };
     public static Thickness GetMailGroupHeaderMargin()
-        => PreferencesService?.MailItemDisplayMode == MailListDisplayMode.Compact ? new Thickness(0, 0, 0, 4) : new Thickness(0, 0, 0, 6);
+        => PreferencesService?.MailItemDisplayMode is MailListDisplayMode.Compact or MailListDisplayMode.SingleLine ? new Thickness(0, 0, 0, 4) : new Thickness(0, 0, 0, 6);
     public static bool IsThreadMessageHead(global::Wino.Mail.Controls.Core.MailListRowKind kind)
         => kind == global::Wino.Mail.Controls.Core.MailListRowKind.ThreadHead;
     public static WinoIconGlyph GetThreadChevronGlyph(bool isExpanded) => isExpanded ? WinoIconGlyph.ChevronDown : WinoIconGlyph.ChevronRight;
@@ -702,12 +702,26 @@ public static class XamlHelpers
     public static Visibility GetMailItemPreviewTextVisibility(string text)
         => (PreferencesService?.IsShowPreviewEnabled ?? true) && ShouldDisplayPreview(text) ? Visibility.Visible : Visibility.Collapsed;
 
+    /// <summary>The preview a single-line row shows after the subject, on one line; empty when previews are off.</summary>
+    public static string GetSingleLineMailPreviewText(string text)
+    {
+        if (!(PreferencesService?.IsShowPreviewEnabled ?? true) || !ShouldDisplayPreview(text)) return string.Empty;
+
+        return "  " + string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
+
     public static bool GetMailItemSenderPictureVisibility()
         => PreferencesService?.IsShowSenderPicturesEnabled ?? true;
 
     // A fixed width keeps the row text in place while the phased sender picture is still being created.
+    /// <summary>
+    /// The sender picture column of a mail row. Without pictures it keeps a small inset, so the text does not sit
+    /// against the selection indicator.
+    /// </summary>
     public static GridLength GetSenderPictureColumnWidth(double width)
-        => GetMailItemSenderPictureVisibility() ? new GridLength(width) : new GridLength(0);
+        => GetMailItemSenderPictureVisibility() ? new GridLength(width) : new GridLength(MailRowTextInsetWithoutPicture);
+
+    private const double MailRowTextInsetWithoutPicture = 10;
 
     public static string GetCreationDateString(DateTime date, TimeFormatPreference timeFormatPreference)
     {

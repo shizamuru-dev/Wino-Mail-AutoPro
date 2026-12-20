@@ -18,6 +18,7 @@ using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Exceptions;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.AppLock;
 using Wino.Core.Domain.Models.Platform;
@@ -389,6 +390,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     [RelayCommand]
     private async Task CopyLink(string link)
     {
+        link = LinkCopyText.For(link);
         try
         {
             (await _clipboardService.CopyTextAsync(link)).ThrowIfNotSucceeded();
@@ -941,11 +943,17 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         var messageRenderVersion = Interlocked.Increment(ref _messageRenderVersion);
         var (readerParts, isIndexed) = await GetReaderAttachmentPartsAsync(mailCopy, message, cancellationToken);
         var indexedMailItem = initializedMailItemViewModel;
+        var toDisplay = MailRecipientDisplay.ShowsRecipients(mailCopy)
+            ? MailRecipientDisplay.Format(message.To?.Mailboxes.Select(mailbox => ((string)mailbox.Name, (string)mailbox.Address)))
+            : null;
 
         await ExecuteUIThread(() =>
         {
             if (isIndexed)
                 indexedMailItem?.ApplyIndexedAttachmentCount(readerParts.Parts.Count(static part => !part.IsInline));
+
+            if (toDisplay != null)
+                indexedMailItem?.ApplyToDisplay(toDisplay);
 
             // A message reader returns the attachments later, and ApplyRenderModel swaps them in with the
             // body, so the previous message's stay on screen until then instead of blinking out.
