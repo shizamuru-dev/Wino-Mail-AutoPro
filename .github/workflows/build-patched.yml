@@ -1,12 +1,13 @@
 name: Patched Windows build
 
 on:
-  schedule:
-    - cron: '0 6 * * *'       # раз в сутки, 06:00 UTC
   workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *'
   push:
     paths:
       - 'patches/**'
+      - '.github/workflows/**'
 
 permissions:
   contents: read
@@ -16,56 +17,77 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout fork
+        uses: actions/checkout@v4
         with:
           path: fork
 
-      - uses: actions/checkout@v4
+      - name: Checkout upstream
+        uses: actions/checkout@v4
         with:
           repository: bkaankose/Wino-Mail
           ref: main
           path: upstream
 
-      - uses: actions/setup-dotnet@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.100'
 
-      - name: Apply Pro patch
+      - name: Apply patch
         shell: pwsh
+        working-directory: upstream
         run: |
-          Set-Location "$env:GITHUB_WORKSPACE/upstream"
           $patch = "$env:GITHUB_WORKSPACE/fork/patches/pro.patch"
-          if (-not (Test-Path $patch)) { Write-Error "Patch not found"; exit 1 }
-          if ((Get-Item $patch).Length -eq 0) { Write-Error "Patch is empty"; exit 1 }
-          git apply --check -v $patch
-          if ($LASTEXITCODE -ne 0) { Write-Error "Patch conflicts with upstream"; exit 1 }
-          git apply $patch
 
-      - name: Build
+          git apply --check $patch
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+          git apply $patch
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+          git diff --stat
+
+      - name: Build MSIX
         shell: pwsh
+        working-directory: upstream
         run: |
-          Set-Location "$env:GITHUB_WORKSPACE/upstream"
-          dotnet build src/Wino.Mail.WinUI/Wino.Mail.WinUI.csproj `
-            -c Release `
+          dotnet msbuild src/Wino.Mail.WinUI/Wino.Mail.WinUI.csproj `
+            -restore `
+            -m `
+            -p:Configuration=Release `
             -p:Platform=x64 `
             -p:RuntimeIdentifier=win-x64 `
-            -p:GenerateAppxPackageOnBuild=false
+            -p:GenerateAppxPackageOnBuild=true `
+            -p:AppxBundle=Never `
+            -p:UapAppxPackageBuildMode=SideloadOnly `
+            -p:AppxPackageSigningEnabled=false `
+            -p:AppxPackageDir="$env:GITHUB_WORKSPACE/packages/" `
+            -p:WinoReleaseStagingRoot="$env:GITHUB_WORKSPACE/exports"
 
-      - name: Collect output
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Verify resources
         shell: pwsh
         run: |
-          $src = "$env:GITHUB_WORKSPACE/upstream/src/Wino.Mail.WinUI/bin/x64/Release/net11.0-windows10.0.26100.0/win-x64"
-          if (-not (Test-Path $src)) { Write-Error "Build output not found: $src"; exit 1 }
-          New-Item -ItemType Directory -Path "$env:GITHUB_WORKSPACE/out" -Force | Out-Null
-          Copy-Item -Path "$src\*" -Destination "$env:GITHUB_WORKSPACE/out" -Recurse -Force
-          Compress-Archive -Path "$env:GITHUB_WORKSPACE/out\*" -DestinationPath "$env:GITHUB_WORKSPACE/wino-patched-win-x64.zip" -Force
+          $payload = "$env:GITHUB_WORKSPACE/exports/x64/payload"
 
-      - uses: actions/upload-artifact@v4
-        if: success()
+          if (!(Test-Path "$payload/AppThemes/Default.xaml")) {
+            throw "Default.xaml is missing!"
+          }
+
+      - name: Upload MSIX
+        uses: actions/upload-artifact@v4
+        with:
+          name: wino-patched-msix-x64
+          path: packages/**
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload unpacked application
+        uses: actions/upload-artifact@v4
         with:
           name: wino-patched-win-x64
-          path: |
-            ${{ github.workspace }}/out/**
-            ${{ github.workspace }}/wino-patched-win-x64.zip
+          path: exports/x64/payload/**
           if-no-files-found: error
           retention-days: 30
