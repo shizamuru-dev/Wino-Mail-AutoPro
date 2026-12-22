@@ -1,3 +1,4 @@
+
 name: Patched Windows build
 
 on:
@@ -66,6 +67,85 @@ jobs:
             -p:WinoReleaseStagingRoot="$env:GITHUB_WORKSPACE/exports"
 
           if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Sign MSIX packages
+        shell: pwsh
+        env:
+          MSIX_CERT_BASE64: ${{ secrets.MSIX_CERT_BASE64 }}
+          MSIX_CERT_PASSWORD: ${{ secrets.MSIX_CERT_PASSWORD }}
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $pfx = "$env:RUNNER_TEMP/WinoMail.pfx"
+
+          try {
+            [IO.File]::WriteAllBytes(
+              $pfx,
+              [Convert]::FromBase64String($env:MSIX_CERT_BASE64)
+            )
+
+            $password = ConvertTo-SecureString `
+              $env:MSIX_CERT_PASSWORD -AsPlainText -Force
+
+            $cert = Import-PfxCertificate `
+              -FilePath $pfx `
+              -Password $password `
+              -CertStoreLocation "Cert:\CurrentUser\My"
+
+            $signtool = Get-ChildItem `
+              "${env:ProgramFiles(x86)}\Windows Kits\10\bin" `
+              -Filter signtool.exe -Recurse |
+              Where-Object { $_.Directory.Name -eq "x64" } |
+              Sort-Object FullName -Descending |
+              Select-Object -First 1 -ExpandProperty FullName
+
+            if (!$signtool) {
+              throw "SignTool not found"
+            }
+
+            $packages = @(Get-ChildItem `
+              "$env:GITHUB_WORKSPACE/packages" `
+              -Filter *.msix -Recurse)
+
+            if ($packages.Count -eq 0) {
+              throw "No MSIX packages found"
+            }
+
+            $cer = "$env:RUNNER_TEMP/WinoMail.cer"
+
+            Export-Certificate `
+              -Cert $cert `
+              -FilePath $cer
+
+            Import-Certificate `
+              -FilePath $cer `
+              -CertStoreLocation "Cert:\LocalMachine\TrustedPeople"
+
+            foreach ($package in $packages) {
+              Write-Host "Signing $($package.Name)"
+
+              & $signtool sign `
+                /fd SHA256 `
+                /sha1 $cert.Thumbprint `
+                $package.FullName
+
+              if ($LASTEXITCODE -ne 0) {
+                throw "MSIX signing failed"
+              }
+
+              & $signtool verify /pa /v $package.FullName
+
+              if ($LASTEXITCODE -ne 0) {
+                throw "MSIX signature verification failed"
+              }
+
+              Copy-Item $cer `
+                "$($package.DirectoryName)/WinoMail.cer" -Force
+            }
+          }
+          finally {
+            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Verify resources
         shell: pwsh
