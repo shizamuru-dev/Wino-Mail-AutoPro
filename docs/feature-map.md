@@ -97,7 +97,8 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [S/MIME signing and encryption](feature-guide.md#smime-signing-and-encryption) | Sign and encrypt messages with certificates. | yes | yes | no | no | no | yes |
 | [Meeting invitations in mail](feature-guide.md#meeting-invitations-in-mail) | Answer invitations from the message. | yes | yes | yes | yes | yes | partial |
 | [Create a task or event from a message](feature-guide.md#create-a-task-or-event-from-a-message) | Turn a message into a linked task or event. | yes | yes | yes | yes | yes | yes |
-| [Storage](feature-guide.md#storage) | Scan and delete downloaded message content. | yes | yes | yes | yes | yes | yes |
+| [Storage](feature-guide.md#storage) | Delete downloaded message content. | yes | yes | yes | yes | yes | yes |
+| [Download and search status](feature-guide.md#storage) | Download and search index state per account, and rebuild the index. | yes | yes | no | no | no | yes |
 | [Unread badges](feature-guide.md#unread-badges) | Choose what counts toward the app icon badge. | yes | yes | partial | partial | partial | partial |
 | [Agenda in the title bar](feature-guide.md#agenda-in-the-title-bar) | Next 7 days of events from a title bar button. | yes | yes | no | no | no | yes |
 | [Jump List (Windows)](feature-guide.md#jump-list-windows) | Folders and actions in the taskbar Jump List. | yes | no | no | no | no | no |
@@ -107,6 +108,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Calendar views](feature-guide.md#calendar-views) | Day, week, work week, month and year views. | yes | yes | partial | yes | partial | yes |
+| [Event dots in the mini month](feature-guide.md#calendar-views) | A dot under each day that has an event or a due task. | yes | yes | yes | yes | yes | yes |
 | [Create and edit events](feature-guide.md#create-and-edit-events) | Quick event popup and full event editor. | yes | yes | partial | partial | partial | yes |
 | [Event details and responses](feature-guide.md#event-details-and-responses) | Event details with join, respond, reminder, print, delete. | yes | yes | partial | ? | partial | yes |
 | [Fill a new event from a past one](feature-guide.md#fill-a-new-event-from-a-past-one) | Typing an event title suggests past events; picking one fills the details you have not set. Location suggests past locations. | yes | no | no | no | no | no |
@@ -207,6 +209,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Keyboard shortcuts](feature-guide.md#keyboard-shortcuts-1) | Configurable shortcuts per mode. | yes | yes | no | yes | no | yes |
 | [Command palette](feature-guide.md#command-palette) | Open folders, settings, modes and quick actions from one search box. | yes | yes | no | no | no | yes |
+| [Accessibility](feature-guide.md#accessibility) | Interface scale, screen reader focus, pane keys and spoken results, each on its own. | yes | yes | no | no | no | yes |
 
 ## Troubleshooting
 

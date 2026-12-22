@@ -304,7 +304,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Conditions: "Match" "All conditions" or "Any condition", with the mail filter fields plus unread, flagged and received (Today, Last 7, 30 or 90 days, This year). No conditions shows all mail in the sources.
   - "Start from" offers All inboxes, All unread, Flagged everywhere, From a person, Combine folders by name and Recent attachments.
   - "Icon and colors" picks one of the account group icons and an optional text and background color, each with its own "Reset".
-  - In the folder list virtual folders sit above More (one account at a time) or above the accounts (tree), in one shared order. Right-click one for Edit, Move up, Move down, "Show in this account's folder list", "Move back" and "Hide in this account". Mail cannot be dropped on a virtual folder.
+  - In the folder list virtual folders sit above More (one account at a time) or above the accounts (tree), in one shared order. Right-click one for Edit, "Mark all as read", "Archive all", "Delete all", Move up and Move down; placing it in an account's folder list or hiding it there is done in "Customize folder list". Mail cannot be dropped on a virtual folder.
+  - "Mark all as read", "Archive all" and "Delete all" act on every mail the virtual folder shows, in all of its accounts and folders. "Archive all" and "Delete all" ask first and give the number of mails; "Delete all" moves mail to the Trash of its account, and mail already in Trash is deleted permanently (the question says how many). Each account is changed on its own, so an account without an Archive or Trash folder does not stop the others. Code: `MailAppShellViewModel.VirtualFolders.cs` (`RunVirtualFolderMailOperationAsync`).
   - Opening one lists its mail like any folder, with no strip above it. Rows carry their account and real folder. Synchronize syncs the source folders. Search looks only in its results on this device. A message that stops matching stays until you leave the folder. A deleted or renamed picked folder shows "A source folder is missing.".
   - The unread count on a virtual folder never counts toward the taskbar badge, tiles or notifications.
 - **Where:**
@@ -333,7 +334,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Message list settings
 - **What:** These are all on the Message List page:
-  - Mail density ("Mail Spacing": Single Line Mode on Windows only, then Compact, Medium, Spacious). Single Line Mode puts the sender, subject, preview and date on one line with a small sender picture; calendar mail in it leaves out the event date line (`IPlatformCapabilities.SingleLineMailList`).
+  - Mail density ("Mail Spacing": Single Line Mode on Windows, macOS and Linux, then Compact, Medium, Spacious). Single Line Mode puts the sender, subject, preview and date on one line with a small sender picture; calendar mail in it leaves out the event date line (`IPlatformCapabilities.SingleLineMailList`).
   - "Show Sender Avatars", with "Gravatar" and "Domain icons (Favicons)", and "Clear cached avatars". Senders with a verified brand logo show it instead ([Brand logos (BIMI)](#brand-logos-bimi)).
   - "Show Preview Text" and "Clock format".
   - "Show account name in combined account groups".
@@ -429,7 +430,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Search
 - **What:** Search mail. Options:
   - Scope: "Current folder", "Subfolders", "All folders".
-  - "Filters": "From", "Subject", "File name" (Windows only), "Keywords", "Date", "Read status", "Has attachments", "Flagged".
+  - "Filters": "From", "Subject", "File name" (Windows, macOS and Linux), "Keywords", "Date", "Read status", "Has attachments", "Flagged".
   - "File name" matches part of an attachment's name in mail whose content is on the device (`MailAttachment`). Online search sends it to Gmail (`filename:`) and Outlook (`attachment:`); other servers return mail with any attachment.
   - Local search first, then online search on the server on request ("Try online search.").
 - **Where:**
@@ -444,10 +445,10 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Full-content search
 - **What:** Always on, with no setting. After an account's first synchronization, Wino downloads the full content of its synchronized mail in the background and indexes it on the device, so the local search finds the words of the whole message, the people in it and attachment names, in any language, and a name finds every address that person uses. Index results come first, best match first; the keyword search then adds what the index does not have. Chips under the search box show the people and words it searched for ("Burak", "invoice"); removing a chip searches again without that part. Gmail-style operators narrow the search, in any language: `from:`, `to:`, `cc:` and `bcc:` take a name or an address (`from:burak`, `to:"Burak Kaan"`, `cc:ayse@example.com`), `has:attachment` keeps mail with attached files, and `filename:` matches attachment names and types (`filename:pdf`). Each operator shows as its own chip ("From: Burak Kaan Köse", "Has attachment", "File: pdf"); the keyword search runs for the other words, with `from:` and `has:attachment` applied as its sender and attachment filters. Unknown keys are searched as plain words. No AI and nothing leaves the device.
   - The download takes one message at a time: Inbox first, then Sent, Archive, the other folders and shared mailboxes last, newest first in each. Junk, deleted mail, drafts and folders that are not synchronized are skipped, and so is mail older than the account's synchronization range or older than content the user deleted on the Storage page. It waits while the account synchronizes or while an opened message is downloading, while the device has no network, and while the account needs attention (for example a new sign-in); it stops when less than 2 GB is free, and slows down on its own when the provider limits it. Messages of every size are downloaded; one the server reports as larger than 10 MB waits until the smaller ones are done. A message that fails is tried again later (after 1 hour, 6 hours, then daily) behind the others. POP3 accounts are left out.
-  - Once a day, while nothing downloads, the downloaded content of mail older than three months that was not opened for a week is removed from the device, if the message is already searchable. It stays in search results, and opening it downloads it again. Flagged, pinned and draft mail is kept.
-  - There is no button to delete the search data. Deleting downloaded content on the Storage page removes it from the index too; removing an account removes its entries, and removing the last account deletes the search data.
+  - Downloaded content stays on the device. Wino never removes it on its own.
+  - There is no button to delete the search data; "Rebuild index" on the Storage page deletes the index and builds it again from the downloaded mail. Mail whose downloaded content is deleted on the Storage page stays in search results, and opening it downloads it again. Removing an account removes its entries, and removing the last account deletes the search data. An app update that changes the search index keeps every entry.
 - **Where:**
-  - Windows: the mail list search box; the chips appear under it. There is no settings page.
+  - Windows: the mail list search box; the chips appear under it. There is no settings page; Settings > Mail > Storage shows the download and index state and "Rebuild index".
   - macOS: the toolbar search field; the chips appear in the search bar under it. There is no settings page.
   - Linux: the header search; the chips are removable tokens in the search scope bar at the top of the mail list. There is no settings page.
   - Not on iPhone, iPad or Android.
@@ -588,6 +589,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Remind me" if nobody replies (see Follow-up reminder).
   - @mentions ("People to mention"): Windows, macOS and Linux.
   - Recipient suggestions ("Don't suggest this address").
+  - Paste a list of recipients into "To", "Cc" or "Bcc": commas, semicolons, line breaks and tabs separate them, so a column or block of cells copied from a spreadsheet becomes one recipient per address, and a row of a name cell and an address cell becomes "Name <address>". Entries that are not addresses stay in the field to fix. On Windows, macOS and Linux a field shows about four rows of recipients and scrolls inside after that (`ComposeRecipientRules.ParseList`; Windows `RecipientTokenBox.RecipientListPasted`, macOS `ComposePageViewController.RecipientPaste.cs`, Linux `WinoRecipientTokenBox.ListPasted`).
   - Find and replace.
   - Spell check.
   - Drafts autosave; "Discard".
@@ -598,7 +600,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/ComposePage.xaml`, `src/Wino.Mail.ViewModels/ComposePageViewModel.cs`, `src/Wino.Mail.Linux/Views/Mail/Compose/`
 
 ### Text direction
-- **What:** Write a paragraph left to right or right to left, for example Arabic, Hebrew or Persian. Two toggle buttons, "Left-to-right text" and "Right-to-left text", set the direction of the paragraphs in the selection; the button that matches the paragraph at the caret is checked, like the alignment buttons. The direction goes out with the message. There is no default-direction setting.
+- **What:** Write a paragraph left to right or right to left, for example Arabic, Hebrew or Persian. Two toggle buttons, "Left-to-right text" and "Right-to-left text", set the direction of the paragraphs in the selection; the button that matches the paragraph at the caret is checked, like the alignment buttons. An empty paragraph takes the direction of its first letter, typed or pasted; a direction chosen with a button on an empty paragraph stays. Lists, indents and new tables follow the direction, and the Left and Right arrow keys move the caret to that side on the screen. A reply to a right-to-left message starts right to left, and its quote bar stands on the right. The direction goes out with the message. There is no default-direction setting.
 - **Where:**
   - Windows: the composer's Format tab, right after the alignment buttons. Ctrl+Left Shift makes the paragraph left to right, Ctrl+Right Shift right to left; the tooltips show the shortcuts.
   - macOS: the format toolbar, right after the alignment buttons.
@@ -610,7 +612,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `controls/Wino.Editor.Abstractions/EditorCommanding.cs` (`EditorCommand.SetTextDirection`, `EditorState.TextDirection`), `src/Wino.Mail.Rendering/EngineMailEditorSession.Commands.cs`, `src/Wino.Mail.WinUI/Controls/EditorTabbedCommandBarControl.xaml`
 
 ### Drag recipients between fields
-- **What:** Drag a recipient from "To", "Cc" or "Bcc" to another of these fields to move it there; hold the copy key while dropping to keep it in both. Dropping inside the same field reorders it. A field that already has the address does not get it twice (a move then only removes it from the first field). An address dragged in from another app (or text such as "Name <address>", several separated by commas, semicolons or lines) becomes recipients. To drop into "Cc" or "Bcc", open them first with "Cc & Bcc".
+- **What:** Drag a recipient from "To", "Cc" or "Bcc" to another of these fields to move it there; hold the copy key while dropping to keep it in both. Dropping inside the same field reorders it. A field that already has the address does not get it twice (a move then only removes it from the first field). An address dragged in from another app (or text such as "Name <address>", several separated by commas, semicolons, lines or tabs) becomes recipients. To drop into "Cc" or "Bcc", open them first with "Cc & Bcc".
 - **Where:**
   - Windows: drag a recipient token; hold Ctrl to copy. The field under the pointer is highlighted and the drag shows "Move here", "Copy here" or "Add as recipient". Several selected tokens move together.
   - macOS: click a token to select it, then drag it; hold Option to copy. The field shows its insertion point while dragging. Pasting addresses works the same way.
@@ -748,10 +750,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Services/ContextMenuItemService.cs`, `src/Wino.Mail.ViewModels/Links/ConnectedItemsCoordinator.Tasks.cs`
 
 ### Storage
-- **What:** "Scan local data folder", then "Delete all MIME content" or "Delete old MIME content" (older than 1 month, 3 months, 6 months or 1 year).
+- **What:** "Delete all MIME content" or "Delete old MIME content" (older than 1 month, 3 months, 6 months or 1 year) per account.
+  - Windows, macOS and Linux also show the state of the background download and the search index, with no counts or sizes. A top card gives the overall state ("Everything is up to date", "Your mail is being downloaded and indexed", "Download is paused", "Rebuilding the search index", "Some accounts need your attention"). Each account shows a state ("Downloading", "Paused", "Sign-in needed", "Low disk space", "Waiting", "Up to date") with a short reason and a "Sign in" button when it needs one. "Search index" shows "Indexing", "Rebuilding" or "Up to date"; "Rebuild index" deletes the search index and builds it again from the downloaded mail, after a confirmation. The page updates while it is open.
+  - iPhone, iPad and Android: "Scan local data folder" shows each account's downloaded size.
 - **Where:** All platforms: Settings > Mail > Storage.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/StoragePage.xaml`
+- **Code:** `src/Wino.Mail.ViewModels/StoragePageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/StoragePage.xaml`, `src/Wino.Mail.Linux/Views/Settings/StoragePage.cs`, `src/Wino.Mail.MacOS/Views/Settings/StoragePageViewController.cs`
 
 ### Unread badges
 - **What:** Choose which accounts and folders count toward the app icon badge ("Include in app icon badge", "Configure"). "Open unread badge location on launch" opens the counted folder when you launch the app.
@@ -794,8 +798,9 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - iPhone, iPad: the Calendar tab, with Day, Week, Month and Year, plus Work week on iPad, and "Show as list" (agenda).
   - Android: Day, Week, Month and Year with an agenda toggle on phones; tablets add Work week.
   - Week number: an option, "Week number" in Calendar Preferences, off by default. When on, Windows shows the calendar week ("CW 49") next to the date range in Day, Week and Work week; a range that crosses weeks shows "CW 52–1", and Month shows none. It follows the region's week rule and "First day of week". macOS shows "CW 49" after the date range in the calendar toolbar, iPad after the date in the calendar title, Android after the range title (phones) or in the period header (tablets), in Day, Week and Work week; Month and Year show none. Linux shows it after the date range in the calendar toolbar in Day, Week and Work week. iPhone shows "Week 49" in the date panel, whether or not the option is on.
+  - Event dots: the mini month shows a small dot under the number of each day that has an event in a shown calendar, or an open task due that day while "Show tasks on the calendar" is on. Windows, macOS and Linux: the mini month in the sidebar. iPhone and iPad: the date selector. Android: the month grid in the tablet pane and in the phone date sheet. The dots follow event changes, synchronization and the calendar check boxes.
 - **Needs:** An account with Calendar.
-- **Code:** `src/Wino.Mail.WinUI/Views/Calendar/CalendarPage.xaml`, `src/Wino.Core.Domain/Enums/CalendarDisplayType.cs`
+- **Code:** `src/Wino.Mail.WinUI/Views/Calendar/CalendarPage.xaml`, `src/Wino.Core.Domain/Enums/CalendarDisplayType.cs`, event dots `src/Wino.Mail.ViewModels/Calendar/CalendarEventDays.cs`
 
 ### Create and edit events
 - **What:** A quick event popup ("Event name", "All day", "Location", "More details") or the full editor. The full editor has:
@@ -1339,11 +1344,11 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
     - Ctrl+F find in the open message; F3 and Shift+F3 find the next and previous match, Esc closes the find bar (Windows).
     - Ctrl+Shift+V pastes plain text in the composer (Windows).
     - Right and Left expand and collapse a conversation in the message list; Right on an expanded conversation moves to its first message, and Left on a message moves back to its conversation (Windows).
-    - Cmd+, opens Settings on macOS; Ctrl+comma on Linux.
+    - Cmd+, opens Settings on macOS (it cannot be given to a shortcut there); Ctrl+comma on Linux.
     - Cmd+1 to Cmd+4 switch modes on macOS.
     - Opt+Cmd+F searches on macOS.
   - **Global shortcuts** (Windows, macOS): the companion shortcut and the Wino Assistant voice and typing shortcuts. On Linux the Wino Assistant shortcuts (Ctrl+Alt+P, Ctrl+Alt+A) go through the desktop's GlobalShortcuts portal and also work as fixed keys while Wino Mail is in front.
-  - **Shortcuts in tooltips** (Windows): the tooltips of the reader's and the message list's action buttons, "New mail", "New event", "New contact", "Send", the title bar's synchronization button and the find bar name the shortcut, for example "Synchronize mail (F5)" or "Reply (Ctrl+R)". They follow the shortcuts set in Settings.
+  - **Shortcuts in tooltips** (Windows, macOS and Linux): the tooltips of the reader's and the message list's action buttons, "New mail", "New event", "New contact", "Send", the title bar's synchronization button and the find bar name the shortcut, for example "Synchronize mail (F5)" or "Reply (Ctrl+R)". They follow the shortcuts set in Settings. On macOS they use the menu notation ("Reply (⌘R)", "Next match (⌘G)"), the toolbar's mail action buttons name them too. On macOS ⇧⌘N (File > "Synchronize") synchronizes the current mode, as F5 does on Windows, and the synchronization button names it. On Linux the find bar names its own keys there: Return, Shift+Return and Escape.
 - **Where:**
   - Windows, macOS, Linux, iPad: Settings > General > Keyboard Shortcuts.
   - iPhone, Android: not available.
@@ -1366,12 +1371,42 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** A hardware keyboard.
 - **Code:** `src/Wino.Mail.ViewModels/CommandPalette/`, `src/Wino.Services/CommandPaletteUsageService.cs`, `src/Wino.Core.Domain/Models/Settings/SettingsSearchEntry.cs` (`GetSearchEntries`)
 
+### Accessibility
+- **What:** The Accessibility page holds the interface scale and options that adapt focus, keyboard navigation and announcements for screen readers and keyboard-only use. There is no master switch: every option works on its own and is off by default, and with every default Wino behaves as it does without them.
+  - **Display:** "Interface scale" (80%, 90%, 100%, 110%, 125%, 150%) makes text and controls larger or smaller in every window, on top of the display's scale. On Windows it needs a Windows App SDK that allows it; otherwise the row is disabled and says so.
+  - **Focus:** "Start in the main list", "Go to the list after choosing a folder or list", "Stay in place after delete".
+  - **Navigation keys:** "Pane and item keys". Next pane F6, Previous pane Shift+F6, Switch to Mail / Calendar / Contacts / To Do Ctrl+1 to Ctrl+4, Next message Ctrl+period, Previous message Ctrl+comma; "Go to navigation pane", "Go to list" and "Go to open item" are not assigned. Each key is changed with "Change" and also appears in Keyboard Shortcuts. Pane keys work in every mode and while writing a message; in a pop-out window they move between the header and the text.
+  - **Announcements:** "Announce results" speaks the result of actions, empty folders and lists, and the new calendar period.
+  - **Reading mail:** "Arrow keys in the message list" ("Open the message", the default, or "Only move focus; Enter opens"; on Windows Space then opens the focused message and stays in the list), "Enter opens the message text", "Fewer Tab stops in the reading pane".
+  - When a screen reader is running (Narrator or any reader that sets the system screen reader flag) and every option still has its default, Wino asks once, at the first window or after the welcome page: "Turn on the screen reader options?" with "Turn on" and "Not now". "Turn on" turns every option on, with "Only move focus; Enter opens"; either answer is final.
+- **Where:** Windows, macOS and Linux: Settings > General > Accessibility. Other platforms: not available.
+  - **macOS:** the same options, with Mac keys and AppKit focus:
+    - Keys: Next pane F6, Previous pane ⇧F6 (sidebar, list, reading pane or composer, details), Switch to Mail / Calendar / Contacts / To Do ⌘1 to ⌘4 (the View menu keys; with "Pane and item keys" on they also put focus on the list), Next message ⌃] and Previous message ⌃[, the keys Outlook for Mac uses. ⌘, opens Settings and ⌘. cancels in dialogs, so neither is used, and ⌘, cannot be given to any shortcut. On most Mac keyboards F6 needs Fn unless "Use F1, F2, etc. keys as standard function keys" is on. The key recorder records function keys, comma, period and the other punctuation keys.
+    - "Start in the main list" applies at launch, when a mode is switched, and when the window comes back from the Dock or from the background.
+    - "Go to the list after choosing a folder or list" follows Return or Space on a sidebar row; arrow keys still open the row they reach and keep focus in the sidebar, and a click never moves focus.
+    - "Only move focus; Enter opens": AppKit lists have no focus apart from the selection, so arrow keys move a highlight that VoiceOver reads without opening the message; Return opens it, a click opens the clicked row, and mail actions (Delete, the Message menu, the toolbar) act on the highlighted rows.
+    - "Enter opens the message text" puts focus in the message text with the caret at the top; Escape goes back to the message's row.
+    - "Stay in place after delete": after a delete, archive or move the list highlights the row that took the removed one's place (Auto select next item still opens it); To Do and Contacts select the next task or contact. The calendar surface keeps focus by itself.
+    - "Fewer Tab stops in the reading pane" makes the reader's commands and its recipients one Tab stop each, walked with the arrow keys. Tab reaches buttons only while Full Keyboard Access (System Settings > Keyboard > Keyboard navigation) is on; without it nothing changes.
+    - In a popped-out reader or composer window the pane keys move between the header and the text.
+    - The one-time offer is a sheet on the main window, or on the welcome window after Get started, when VoiceOver is running.
+  - **Linux:** the same page in GNOME preferences style, with a "Change" button on each key:
+    - Keys: Next pane F6, Previous pane Shift+F6, Switch to Mail / Calendar / Contacts / To Do Ctrl+1 to Ctrl+4, Next message Ctrl+period. Previous message is not assigned, because Ctrl+comma opens Settings in GNOME apps and cannot be given to any shortcut; Alt+Up and Alt+Down always move to the previous and next message. A key may be changed to the fixed Linux key that already does the same thing (F6, Shift+F6, Ctrl+1 to Ctrl+4).
+    - "Start in the main list" applies at launch, when a mode is switched, when the window comes back from the background and after the app lock opens.
+    - "Go to the list after choosing a folder or list" follows Enter on a sidebar row: the list takes focus once it has loaded, and an empty folder is announced instead.
+    - "Only move focus; Enter opens": Up, Down, Page Up, Page Down, Home and End move focus without selecting; Space opens the focused message and stays in the list; mail keys act on the focused row.
+    - "Enter opens the message text" puts focus in the message text with the caret at the top; Escape goes back to the list. Next and Previous message keep focus in the text when it was there.
+    - "Fewer Tab stops in the reading pane" is not shown: GTK has no single Tab stop for a group of controls.
+    - The screen reader is detected through the AT-SPI status, GNOME's screen reader switch or a running Orca; announcements go to Orca through GTK. The one-time offer appears once the main window has loaded (after the app lock opens).
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Core.Domain/Models/Accessibility/AccessibilityBehavior.cs`, `src/Wino.Mail.ViewModels/Common/AccessibilityPageViewModel.cs`, `src/Wino.Mail.ViewModels/Common/AccessibilityModeOffer.cs`, `src/Wino.Mail.WinUI/Views/Settings/AccessibilityPage.xaml`, `src/Wino.Mail.WinUI/Views/WinoAppShell.Accessibility.cs`, `src/Wino.Mail.WinUI/Views/Mail/MailListPage.AccessibilityMode.cs`, `src/Wino.Mail.WinUI/UiScale/UiScaleController.cs`, `src/Wino.Mail.MacOS/Infrastructure/MacUiScaleController.cs`, `src/Wino.Mail.Linux/Infrastructure/LinuxUiScaleController.cs`, `src/Wino.Platform.Windows/Services/WindowsScreenReaderDetector.cs`, `src/Wino.Mail.MacOS/Views/Settings/AccessibilityPageViewController.cs`, `src/Wino.Platform.MacOS/Services/MacScreenReaderAnnouncer.cs`, `src/Wino.Mail.MacOS/Views/WinoAppShellViewController.Accessibility.cs`, `src/Wino.Mail.MacOS/Views/Mail/MailListPageViewController.Accessibility.cs`, `src/Wino.Mail.MacOS/Infrastructure/AccessibilityPanes.cs`, `src/Wino.Platform.MacOS/Services/MacShortcutPlatformService.cs`, `src/Wino.Mail.Linux/Views/Settings/AccessibilityPage.cs`, `src/Wino.Mail.Linux/Views/Shell/ShellView.Accessibility.cs`, `src/Wino.Mail.Linux/Views/Mail/MailListView.Accessibility.cs`, `src/Wino.Platform.Linux/Services/LinuxScreenReader.cs`
+
 ---
 
 ## Troubleshooting
 
 ### Logs and diagnostics
-- **What:** "Enable Logs", then "Share" or "Upload Logs" to send them to support with your "Diagnostic ID". The About page also has links to Website, GitHub, Discord Channel, "Rate in Store", "Donate via PayPal" and Privacy Policy.
+- **What:** "Enable Logs", then "Share" or "Upload Logs" to send them to support with your "Diagnostic ID". The About page also has "Email support" (opens a new mail to support@winomail.app) and links to Website, GitHub, Discord Channel, "Rate in Store", "Donate via PayPal" and Privacy Policy.
 - **Where:** All platforms: Settings > General > About > "Diagnostics".
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/AboutPage.xaml`
