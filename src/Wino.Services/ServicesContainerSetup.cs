@@ -150,6 +150,7 @@ public static class ServicesContainerSetup
         services.AddSingleton<ISyncSnapshotKeyService, SyncSnapshotKeyService>();
         services.AddTransient<IWinoAccountDataSyncService, WinoAccountDataSyncService>();
         services.AddSingleton<IPictureStorageService, PictureStorageService>();
+        services.AddSingleton<ICustomNotificationSoundService, CustomNotificationSoundService>();
         services.AddSingleton<IThumbnailService, ThumbnailService>();
         services.AddSingleton<IBrandIndicatorService, BrandIndicators.BrandIndicatorService>();
         services.AddSingleton<AccountProfilePictureMaintenance>();
@@ -165,6 +166,7 @@ public static class ServicesContainerSetup
                 provider.GetRequiredService<ISecretProtector>())));
         services.AddTransient<IDavOAuthAuthenticationProvider, DavOAuthAuthenticationProvider>();
         services.AddSingleton<IVCardCodec, VCardCodec>();
+        services.AddTransient<IContactVCardExporter, ContactVCardExporter>();
         services.AddTransient<ICardDavSynchronizationStore, CardDavSynchronizationStore>();
         services.AddTransient<ICardDavClient, CardDavClient>();
         services.AddTransient<ICalDavClient>(provider => new CalDavClient(

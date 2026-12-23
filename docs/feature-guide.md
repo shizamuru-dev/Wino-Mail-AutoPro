@@ -72,7 +72,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - All platforms: Welcome screen > "Get started by adding an account", or Settings > Manage Accounts > "Add Account". On Android the Add Account action is the “+” button in the Manage Accounts app bar.
   - The address-first page ("Where is your mailbox?") has "Choose the provider", "Set up manually" and "Advanced setup".
-  - The review step ("Choose what this account is used for") opens with the account name as its headline: a large field with the placeholder "Name this account" and the line "Only you see this name. It tells your accounts apart in Wino.", with the color button beside it. There is no default name. The Continue or "Sign in with …" button stays enabled; pressing it without a name (or with a name another account already has) shakes the field and shows it in red with the reason ("Enter a name for this account." or "An account with the same name already exists.") until the name is changed.
+  - The review step ("Choose what this account is used for") opens with the account name as its headline: a large field with the placeholder "Name this account" (on macOS, iOS, Android and Linux also the line "Only you see this name. It tells your accounts apart in Wino."), with the color button beside it. There is no default name. The Continue or "Sign in with …" button stays enabled; pressing it without a name (or with a name another account already has) shakes the field and shows it in red with the reason ("Enter a name for this account." or "An account with the same name already exists.") until the name is changed.
 - **Needs:** More mail accounts than the free limit need a plan (see Free vs paid).
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountSetupPage.xaml`, `src/Wino.Mail.ViewModels/Data/AccountSetupNavigation.cs`, `src/Wino.Core.Domain/Constants.cs` (`FreeAccountLimit = 3`)
 
@@ -458,7 +458,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Reading pane and reader
 - **What:** Shows the open message. It includes:
   - Sender and recipients ("You" for mail sent to any of your aliases). Clicking a name opens the person hub (see "Person hub").
-  - Attachments, with "Show all attachments" and "Save all attachments". Forwarded messages show as `.eml` attachments; images used inside the message do not. "Save" and "Save all attachments" ask for a folder, or use the folder set in "Save attachments to" (Windows, macOS and Linux); then the attachment menu also has "Save as…" for another folder, and the saved info bar has "Open folder".
+  - Attachments, with "Show all attachments" and "Save all attachments". Forwarded messages show as `.eml` attachments; images used inside the message do not. "Save" and "Save all attachments" ask for a folder, or use the folder set in "Save attachments to" (Windows, macOS and Linux); then the attachment menu also has "Save as…" for another folder, and the saved info bar has "Open folder". Windows, macOS and Linux: "Copy" in the attachment menu puts the attachment on the clipboard as a file, to paste into a folder or another app.
   - "Unsubscribe".
   - A Junk banner ("This message is in Junk.").
   - Light or dark message view ("Dark" / "Light").
@@ -466,7 +466,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Pop out into a window: Windows, macOS, Linux, and iPad (iPad unverified).
 - **Where:** All platforms: open a message.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.xaml`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.cs`
+- **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.xaml`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.cs`, `src/Wino.Mail.ViewModels/Common/Attachments/MailAttachmentActions.cs`
 
 ### Person hub
 - **What:** Everything with one person, gathered when you open it, never while a message is shown. Three tabs:
@@ -497,6 +497,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Linux: Ctrl+F.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.xaml`, `src/Wino.Mail.Linux/Views/Mail/MailReaderView.Find.cs`
+
+### Read aloud
+- **What:** Speaks the open message with the operating system's default voice and speed: the subject, the sender, then the text without quoted earlier messages and the signature. It stops when another message opens, the reader closes or the app lock engages.
+- **Where:**
+  - Windows and macOS: the open message's More menu > "Read aloud"; the same entry is "Stop reading" while it speaks.
+  - Linux: the same entry in the open message's More menu. It uses Speech Dispatcher; without the `speech-dispatcher` package the entry does not appear.
+  - iPhone, iPad, Android: not available.
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.ReadAloud.cs`, `src/Wino.Platform.Windows/Services/WindowsReadAloudService.cs`, `src/Wino.Platform.MacOS/Services/MacReadAloudService.cs`
 
 ### Print and save a message
 - **What:** "Print" a message. "Save As" saves it as a PDF ("Export to PDF") or an .eml file. "View message source" shows the raw message.
@@ -582,6 +591,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Write a new message, reply or forward. The composer has:
   - "From" (aliases), "To", "Cc & Bcc", "Subject".
   - Formatting toolbar with links, pictures, tables and emoji.
+  - "Format painter" (the brush in the format toolbar): select text, click the brush, then select other text to give it the same formatting. Click the brush again to cancel. The signature, template and event notes editors have it too (`EditorCommandKind.ToggleFormatPainter`).
+  - "HTML source" (the code button in the format toolbar): shows the HTML of your own text beside the message, or below it in a narrow window. Edits go both ways after a short pause. The quoted original is not in it. The signature, template and event notes editors have it too (`src/Wino.Mail.Rendering/EngineMailEditorSession.Source.cs`; the pane is `EngineMailEditorView.Source.cs` on Windows, `EditorSourcePane.cs` on Linux, `EditorSourceView.cs` on macOS, iPhone and iPad, `EditorSourceLayout.cs` on Android).
   - Tables: the context menu inside a table (right-click; touch and hold on iPhone, iPad and Android) has "Add row", "Remove row", "Add column", "Remove column" and "Delete table"; Linux also has them in the Insert toolbar. A selection that covers the whole table deletes it with Backspace or Delete, and Backspace right after a table or Delete right before it selects the table first. Enter at the start of a message that begins with a table opens a line above it.
   - "Attach files", drag and drop on desktop.
   - "Importance".
@@ -642,6 +653,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/ReadComposePanePage.xaml`
 
+### Reply-all check
+- **What:** When you select Send on a reply with more than 10 recipients (To, Cc and Bcc together), the "Before you send" dialog lists "You are replying to many people". "Send anyway" sends. Off by default.
+- **Where:** Windows, macOS and Linux: Settings > Mail > Rendering > "Check before sending" > "Reply all to many people".
+- **Needs:** "Check before sending" on.
+- **Code:** `src/Wino.Mail.ViewModels/ComposePageViewModel.DraftChecks.cs`, `src/Wino.Mail.WinUI/Views/Settings/ReadComposePanePage.xaml`
+
 ### Reply style
 - **What:** How the original message appears in replies: "Header block (Outlook style)" or "Quoted (On … wrote:)". Forwards always show the full header.
 - **Where:** All platforms: Settings > Mail > Rendering > "Reply style".
@@ -657,12 +674,13 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/SignatureManagementPage.xaml`, `src/Wino.Mail.MacOS/Views/Dialogs/SignatureEditorSheet.cs`
 
 ### Email templates
-- **What:** Save reusable messages ("New template") and insert one from the composer's "Template" picker.
+- **What:** Save reusable messages ("New template") and insert one from the composer's "Template" picker. The template replaces your own text and keeps the quoted original. It can also hold "To" recipients, a "Subject" and a "Signature" (the account default, no signature, or one saved signature). To is filled only when a new message has no recipients, and the subject only when it is empty. A deleted signature, or one of another account, falls back to the account default. The Wino Account backup includes templates.
+  - Placeholders in the subject and the body are filled in when the template is inserted. "Insert placeholder" on the template page lists them: `{{ accountName }}`, `{{ accountAddress }}`, `{{ senderName }}`, `{{ recipients }}`, `{{ subject }}` (body only), `{{ date }}`, `{{ weekStart }}` and `{{ weekEnd }}`. The last three take a .NET date format, for example `{{ date("dd/MM/yyyy") }}`. A template with an incorrect placeholder cannot be saved. When one cannot be filled in, its text stays and the composer shows a warning with "Try Again".
 - **Where:**
   - All platforms: Settings > Mail > Email Templates.
   - The composer picker shows only when templates exist.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/EmailTemplatesPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/CreateEmailTemplatePage.xaml`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/EmailTemplatesPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/CreateEmailTemplatePage.xaml`, `src/Wino.Mail.ViewModels/ComposePageViewModel.Templates.cs`, `src/Wino.Core.Domain/Helpers/TemplatePlaceholders.cs`
 
 ### Aliases
 - **What:** Send from other addresses of the same mailbox. You can add, sync, copy, set a primary address and delete aliases. "Sender Display Name" is set per account.
@@ -862,6 +880,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Calendar/CalendarPreferenceSettingsPage.xaml`, `src/Wino.Mail.WinUI/Views/Calendar/CalendarRenderingSettingsPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/AccountCalendarSettingsPage.xaml`
 
+### Additional calendars
+- **What:** Adds a calendar to an account that exists only in Wino. Nothing is sent to the account's server.
+  - "Import a calendar file": copies every event of an ICS file once. A dialog asks for the "Calendar name" and has the switch "Allow changes" (off by default, which makes the calendar read-only). With it on, events can be created, edited, moved and deleted.
+  - "Public holidays": a list of countries with "Search for a country" and an "Add" or "Remove" button for each. The calendars come from Google Calendar in the app's language when Google has it, otherwise in English. The events are all-day, show as Free and have no reminder. Wino updates them about once a day.
+  - An added calendar is in the account's calendar list with its color and "Remove calendar". It has no sync switch and cannot be the primary calendar. It stays when the calendar source of the account changes, and goes when Calendar is turned off or the account is removed.
+- **Where:** Windows: (account) > Calendar > "Add additional calendar".
+- **Needs:** Calendar on for the account. An internet connection for public holidays.
+- **Code:** `src/Wino.Mail.WinUI/Views/Account/AddCalendarPage.xaml`, `src/Wino.Core/Services/AdditionalCalendarService.cs`, `distribution/holidayCalendars/`
+
 ### Calendar sources
 - **What:** Calendars come from:
   - Outlook and Microsoft 365.
@@ -919,9 +946,20 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - macOS: from Finder.
   - Linux: opens .vcf files.
   - Windows: no .vcf association.
-  - There is no vCard import or export command on any platform (unverified).
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.MacOS/AppDelegate.Activation.cs`
+
+### Share contacts as vCard
+- **What:** The "vCard" menu of a contact. Several selected contacts go into one vCard 3.0 file.
+  - "Export" saves a .vcf file.
+  - "Copy" puts the vCard text on the clipboard.
+  - "Send" starts a new mail with the .vcf file attached.
+- **Where:**
+  - Windows and macOS: People mode, right-click a contact > "vCard".
+  - Linux: People mode, the context menu of a contact > "vCard".
+  - Other platforms: not available.
+- **Needs:** "Send" needs a mail account.
+- **Code:** `src/Wino.Mail.WinUI/Controls/ContactCardMenuFlyout.cs`, `src/Wino.Mail.ViewModels/ContactsPageViewModel.VCard.cs`, `src/Wino.Services/CardDav/ContactVCardExporter.cs`
 
 ---
 
@@ -1176,6 +1214,16 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Android uses one notification channel per account, plus calendar and alert channels.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/NotificationSettingsPage.xaml`, `src/Wino.Mail.ViewModels/Common/NotificationSettingsPageViewModel.cs`
+
+### Custom notification sounds
+- **What:** Rules that change the sound of a new-mail notification. A rule has one condition ("Sender": an address such as `anna@company.com` or a domain such as `@company.com`; or "Subject contains") and one sound: a built-in one or your own WAV or MP3 file ("Choose a file…"), which Wino copies. The first matching rule wins; drag a rule, or press Alt+Up or Alt+Down on it, to change the order. One list applies to all accounts.
+  - A rule never raises a notification on its own: quiet hours, snooze and "Notify for" work as before. A summary of several new messages keeps the normal sound, and so does a notification that shows neither sender nor subject ("Hide notification content", or "Show in the notification" set to "Nothing — “New message”").
+  - "Reset notification settings" also removes all rules and the copied sound files.
+  - The rules are part of the settings backup, but the sound files are not. A rule whose file is missing on a device plays the normal sound.
+- **Where:** Windows and macOS: Settings > General > Notifications > "New mail" > "Custom notifications". macOS: the sounds are the Mac's alert sounds; your own file cannot be chosen, because the Mac's notification center does not play a file from the app's own storage, and a rule from another device that has one plays the normal sound. The row menu has "Move up" and "Move down".
+  - Linux: the same place. Your own file is a WAV (8 or 16 bits) or Ogg Vorbis file; MP3 does not play, because the desktop's sound library cannot read it.
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/CustomNotificationSoundsPage.xaml`, `src/Wino.Mail.ViewModels/Common/CustomNotificationSoundsPageViewModel.cs`, `src/Wino.Services/CustomNotificationSoundService.cs`, `src/Wino.Core.Domain/Models/Notifications/CustomNotificationSoundMatcher.cs`, `src/Wino.Mail.MacOS/Views/Settings/CustomNotificationSoundsPageViewController.cs`, `src/Wino.Platform.Apple/Services/AppleCustomNotificationSounds.cs`
 
 ### Snooze notifications and quiet hours
 - **What:** "Snooze all notifications" for 30 minutes, 1 hour, 2 hours, "Rest of the day", "Until tomorrow, 8:00" or "Until I turn it back on". "Quiet hours" set a daily window ("Quiet from", "to", "Repeat on"). "Snooze automatically while presenting" waits while you share your screen (Windows and macOS).

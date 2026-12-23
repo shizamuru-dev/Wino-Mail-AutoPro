@@ -129,6 +129,7 @@ public static class WinoViewModelRegistration
         services.AddTransient<ReadComposePanePageViewModel>();
         services.AddTransient<ReaderActionsPageViewModel>();
         services.AddTransient<NotificationSettingsPageViewModel>();
+        services.AddTransient<CustomNotificationSoundsPageViewModel>();
         services.AddTransient<UnreadBadgeSettingsPageViewModel>();
         services.AddTransient<AccountUnreadBadgePageViewModel>();
         services.AddTransient<KeyboardShortcutsPageViewModel>();
@@ -145,6 +146,7 @@ public static class WinoViewModelRegistration
         services.AddTransient<AccountHubPageViewModel>();
         services.AddTransient<AccountMailSettingsPageViewModel>();
         services.AddTransient<AccountCalendarSettingsPageViewModel>();
+        services.AddTransient<AddCalendarPageViewModel>();
         services.AddTransient<AccountPeopleSettingsPageViewModel>();
         services.AddTransient<AccountToDoSettingsPageViewModel>();
         services.AddTransient<AccountSignInPageViewModel>();

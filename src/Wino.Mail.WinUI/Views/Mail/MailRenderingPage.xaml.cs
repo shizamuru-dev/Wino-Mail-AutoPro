@@ -300,6 +300,8 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
     Task IMailMessageReader.ClearAsync() => ClearRenderedContentAsync();
 
+    string IMailMessageReader.GetCurrentMessageText() => _messageReader.GetCurrentMessageText();
+
     private static async Task ObserveIntelligenceLoadAsync(Task intelligenceLoadingTask)
     {
         try
@@ -838,6 +840,14 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
                 Command = ViewModel.OpenAttachmentCommand,
                 CommandParameter = attachment,
                 AutomationId = "MailRenderingAttachmentOpen"
+            },
+            new ContextFlyoutCommandEntry
+            {
+                Text = Translator.Buttons_Copy,
+                Icon = new ContextFlyoutIcon(WinoIconGlyphs.GetGlyph(WinoIconGlyph.Copy)),
+                Command = ViewModel.CopyAttachmentCommand,
+                CommandParameter = attachment,
+                AutomationId = "MailRenderingAttachmentCopy"
             },
             new ContextFlyoutCommandEntry
             {
