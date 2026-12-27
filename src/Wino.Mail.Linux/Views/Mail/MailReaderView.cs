@@ -46,7 +46,6 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     private readonly Adw.Bin _commandSlot = Adw.Bin.New();
     private readonly Adw.Bin _scheduledSendSlot = Adw.Bin.New();
     private readonly Adw.Bin _linksSlot = Adw.Bin.New();
-    private readonly Adw.Bin _suggestionSlot = Adw.Bin.New();
     private readonly Adw.Bin _intelligenceSlot = Adw.Bin.New();
     private readonly Adw.Bin _privacySlot = Adw.Bin.New();
     private readonly Adw.Bin _readReceiptSlot = Adw.Bin.New();
@@ -113,7 +112,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
 
         var content = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
         content.Append(_header.Root);
-        foreach (var slot in new[] { _scheduledSendSlot, _linksSlot, _suggestionSlot, _intelligenceSlot, _privacySlot, _readReceiptSlot, _invitationSlot })
+        foreach (var slot in new[] { _scheduledSendSlot, _linksSlot, _intelligenceSlot, _privacySlot, _readReceiptSlot, _invitationSlot })
         {
             slot.SetVisible(false);
             slot.SetMarginBottom(10);
@@ -149,7 +148,6 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         BuildCommandBar();
         BuildScheduledSend();
         BuildLinks();
-        BuildSuggestions();
         BuildIntelligence();
         BuildPrivacy();
         BuildReadReceipt();
@@ -219,9 +217,10 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         Bind.BindAny(static vm => (vm.IsIndetermineProgress, vm.CurrentDownloadPercentage), value => _loading.SetProgress(value.IsIndetermineProgress, value.CurrentDownloadPercentage));
         Bind.Bind(nameof(MailRenderingPageViewModel.CurrentRenderModel), static vm => vm.CurrentRenderModel, _ =>
         {
-            _header.SetStatus(ViewModel.CanUnsubscribe, ViewModel.IsSmimeSigned, ViewModel.SmimeSignaturesValid, ViewModel.IsSmimeEncrypted);
+            UpdateStatus();
             UpdateRecipients();
         });
+        Bind.Bind(nameof(MailRenderingPageViewModel.CurrentOpenPgpMessage), static vm => vm.CurrentOpenPgpMessage, _ => UpdateStatus());
         Bind.BindCollection(viewModel.ToItems, UpdateRecipients);
         Bind.BindCollection(viewModel.CcItems, UpdateRecipients);
         Bind.BindCollection(viewModel.BccItems, UpdateRecipients);
@@ -241,7 +240,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         _header.Recipients.ContactInvoked += (contact, anchor) => _card.Show(anchor, contact.Name, contact.Address, contact.SourceContact, ViewModel.CurrentMailAccountId);
         _header.Recipients.CopyRequested += CopyAddress;
         _header.UnsubscribeInvoked += () => Observe(ViewModel.UnsubscribeCommand.ExecuteAsync(null));
-        _header.SignatureInvoked += () => Observe(ViewModel.ShowSmimeSigningCertificateInfoCommand.ExecuteAsync(null));
+        _header.SignatureInvoked += () => Observe((ViewModel.IsOpenPgpSigned ? ViewModel.ShowOpenPgpSignatureInfoCommand : ViewModel.ShowSmimeSigningCertificateInfoCommand).ExecuteAsync(null));
         UpdateChips();
 
         InitializeCommandBar();
@@ -308,6 +307,16 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         _header.SetSenderPicture(_pictures.Get(ViewModel.FromAddress, SenderPictureMessages.For(ViewModel.CurrentMailAccountId, ViewModel.CurrentMailFileId)));
     }
 
+    private void UpdateStatus()
+    {
+        var vm = ViewModel;
+        var signature = vm.IsOpenPgpSigned
+            ? new ReaderSignature(vm.IsOpenPgpSignatureValid ? StatusTone.Success : vm.IsOpenPgpSignatureInvalid ? StatusTone.Critical : StatusTone.Caution, vm.OpenPgpSignatureText)
+            : vm.IsSmimeSigned ? new ReaderSignature(vm.SmimeSignaturesValid ? StatusTone.Success : StatusTone.Critical, Translator.SmimeSignedTooltip) : null;
+        var encryption = vm.IsOpenPgpEncrypted ? vm.OpenPgpEncryptionText : vm.IsSmimeEncrypted ? Translator.SmimeEncryptedTooltip : null;
+        _header.SetStatus(vm.CanUnsubscribe, signature, encryption);
+    }
+
     private void UpdateRecipients()
     {
         var recipients = _header.Recipients;
@@ -357,7 +366,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     private void ApplySlotMargins(ReaderWidthState state)
     {
         var inset = state == ReaderWidthState.Wide ? 20 : 14;
-        foreach (var slot in new[] { _scheduledSendSlot, _linksSlot, _suggestionSlot, _intelligenceSlot, _privacySlot, _readReceiptSlot, _invitationSlot })
+        foreach (var slot in new[] { _scheduledSendSlot, _linksSlot, _intelligenceSlot, _privacySlot, _readReceiptSlot, _invitationSlot })
         {
             slot.SetMarginStart(inset);
             slot.SetMarginEnd(inset);
@@ -377,7 +386,6 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     partial void InitializeInvitation();
     partial void BuildLinks();
     partial void InitializeLinks();
-    partial void BuildSuggestions();
     partial void BuildIntelligence();
     partial void InitializeIntelligence();
     partial void InitializePrint();

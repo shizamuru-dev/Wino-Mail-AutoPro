@@ -1,4 +1,4 @@
-﻿using AppKit;
+using AppKit;
 using Foundation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -140,7 +140,11 @@ internal static class Composition
 #if WINO_APPSTORE
             isAppStoreBuild: true));
         // StoreKit purchases; WinoAppStorePurchaseService links them to the Wino Account.
+#if DEBUG
+        services.AddSingleton<IAppStoreClient>(new SimulatedAppStoreClient(new AppleAppStoreClient()));
+#else
         services.AddSingleton<IAppStoreClient, AppleAppStoreClient>();
+#endif
 #else
             isAppStoreBuild: false));
 #endif
@@ -164,8 +168,11 @@ internal static class Composition
             LocalSearch: true, CommandPalette: true, SingleLineMailList: true,
             // Wino's local models run on Apple silicon only.
             LocalAi: System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64,
+            LocalAiMailInsights: System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64,
             // Accessibility mode (#1306): the AppKit views act on every option; see WinoAppShellViewController.Accessibility.
             AccessibilityMode: true,
+            // Accounts are set up for Wino Intelligence (the setup sheet) and their mail goes through the mail flow.
+            IntelligenceAccountSetup: true,
 #if WINO_APPSTORE
             AppleAppStore: true
 #else

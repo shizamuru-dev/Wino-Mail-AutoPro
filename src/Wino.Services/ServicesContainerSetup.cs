@@ -47,6 +47,7 @@ public static class ServicesContainerSetup
         services.AddSingleton<IMailUnsubscribeReader, MailUnsubscribeReader>();
         services.AddSingleton<IMailAttachmentIndexService, MailAttachmentIndexService>();
         services.AddSingleton<IMimeFileService, MimeFileService>();
+        services.AddSingleton<IOpenPgpService, Security.OpenPgp.OpenPgpService>();
         services.AddTransient<IPersonHubStore, PersonHubStore>();
         services.AddTransient<IMimeBackfillStore, MimeBackfillStore>();
         services.AddSingleton<MimeBackfillStateStore>();
@@ -134,6 +135,7 @@ public static class ServicesContainerSetup
         services.AddSingleton<ISemanticIndexJobRegistry, SemanticIndexJobRegistry>();
         services.AddSingleton<IIntelligenceMessageContextResolver, IntelligenceMessageContextResolver>();
         services.AddSingleton<IMailIntelligenceCoordinator, MailIntelligenceCoordinator>();
+        services.AddSingleton<IIntelligenceSetupService, IntelligenceSetupService>();
         services.AddSingleton<MailIntelligenceEnvelopeBuilder>();
         services.AddSingleton<IWinoIntelligenceCoordinator, WinoIntelligenceCoordinator>();
         services.AddSingleton<IIntelligenceCoverageHandoff, IntelligenceCoverageHandoff>();
@@ -144,6 +146,11 @@ public static class ServicesContainerSetup
         services.AddSingleton<IIntelligenceResultKeyStore, IntelligenceResultKeyStore>();
         services.AddSingleton<IntelligenceResultKeyLifecycle>();
         services.AddSingleton<IntelligenceTransportKeyProvider>();
+        services.AddSingleton<Briefing.MailFlowClient>();
+        services.AddSingleton<Briefing.BriefingOpenItemsService>();
+        services.AddSingleton<IBriefingOpenItemsService>(provider => provider.GetRequiredService<Briefing.BriefingOpenItemsService>());
+        services.AddSingleton<IMailFlowProcessor>(provider => provider.GetRequiredService<Briefing.BriefingOpenItemsService>());
+        services.AddSingleton<IStartupInitializer>(provider => provider.GetRequiredService<Briefing.BriefingOpenItemsService>());
         services.AddSingleton<ILocalIntelligenceService, LocalIntelligenceService>();
         services.AddSingleton<IContentEnvelopeEncryptor>(_ =>
             new PemContentEnvelopeEncryptor(EmbeddedIntelligencePublicKeyProvider.Load()));
@@ -180,7 +187,6 @@ public static class ServicesContainerSetup
             provider.GetRequiredService<IConfigurationService>(),
             provider.GetRequiredService<IAccountService>(),
             provider.GetRequiredService<IPlatformCapabilities>(),
-            () => provider.GetRequiredService<IPushRelayRegistrationService>(),
             () => provider.GetRequiredService<IAppPolicyAcceptanceSyncService>()));
         services.AddSingleton<IAppPolicyAcceptanceSyncService>(provider => new PushRelay.AppPolicyAcceptanceSyncService(
             provider.GetRequiredService<IConfigurationService>(),

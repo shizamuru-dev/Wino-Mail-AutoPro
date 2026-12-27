@@ -39,7 +39,6 @@ public static class WinoCssClass
     public const string ReaderBody = "wino-reader-body";
     public const string ReaderLoading = "wino-reader-loading";
     public const string Recipient = "wino-recipient";
-    public const string StatusDot = "wino-status-dot";
 
     public const string Avatar = "wino-avatar";
     public const string AvatarPrefix = "wino-avatar-";
@@ -204,6 +203,15 @@ public static class WinoCssClass
     public const string StepRow = "wino-step-row";
     public const string StepCompleted = "wino-step-completed";
     public const string TaskInsertLine = "wino-task-insert-line";
+
+    public const string Scheduling = "wino-scheduling";
+    public const string SchedulingDay = "wino-scheduling-day";
+    public const string SchedulingDayNumber = "wino-scheduling-day-number";
+    public const string SchedulingSuggestion = "wino-scheduling-suggestion";
+    public const string SchedulingSuggestionLabel = "wino-scheduling-suggestion-label";
+    public const string SchedulingTimeline = "wino-scheduling-timeline";
+    public const string SchedulingChosen = "wino-scheduling-chosen";
+    public const string SchedulingName = "wino-scheduling-name";
 
     public const string SuggestionPillBar = "wino-suggestion-pill-bar";
     public const string SuggestionPill = "wino-suggestion-pill";

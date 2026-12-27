@@ -179,7 +179,7 @@ Mac F5 prepares the debugger, then runs a plain `dotnet build`. The iOS workspac
 | Android views, navigation, activation, or controls | Android Debug build and manual checks on the phone and tablet emulators |
 | GTK views, navigation, activation, or the reader and composer on the native renderer | Linux Debug build and manual checks in a GNOME Wayland session |
 | Apple shared layer (`Wino.Platform.Apple`, `Wino.Core.Apple.Bindings`, `Wino.Mail.Rendering.Apple`) | Mac native Debug arm64 and x64 builds and the iOS Debug Simulator build |
-| Localization | English source only, generated output build, other locales untouched |
+| Localization | English source only, generated output build, other locales changed only by `scripts/localization/translate_resources.py` |
 | macOS signing, entitlements, or release inputs | Native Release arm64 and x64 builds and bundle identity, signature, and entitlement checks |
 | iOS signing, entitlements, or `Info.plist` | Signed device build and bundle identity, signature, and entitlement checks |
 | Android release inputs (manifest, signing, trimming, ReadyToRun) | Release `android-arm64` build and the 16 KB page-size check |
@@ -198,7 +198,7 @@ Binding for every agent. Backend counterpart: `AGENTS.md` and `docs/social-sign-
   file, so it stays dependency-free. OAuth registrations for IMAP providers are in
   `src/Wino.Services/Configuration/known-imap-providers.json`. Android's Firebase setup reads `google-services.json`.
   Do not add client ids anywhere else. `.claude/settings.json` denies agent edits to `WinoAuthenticationClientIds.cs`,
-  `ExchangeOAuthDefaults.cs`, `google-services.json` and every non-English translation folder; a change there is made by a person.
+  `ExchangeOAuthDefaults.cs`, `google-services.json` and every non-English translation folder; a change to the first three is made by a person. For the translation folders the rule forbids manual edits of the `resources.json` files only: the other locales are written by `python scripts/localization/translate_resources.py --apply`, which agents run. Every release includes that run, and the translated files are committed and pushed to `main` before the build.
   `known-imap-providers.json` and the iOS `Info.plist` hold client ids next to other settings, so agents may edit them. Any
   change to either file is reported to the user in the session and listed in the pull request description, saying
   whether a client id or URL scheme changed.
@@ -241,7 +241,7 @@ Binding for every agent. Backend counterpart: `AGENTS.md` and `docs/social-sign-
 
 All applications share `Directory.Packages.props`, `global.json`, and `nuget.config`.
 Published cross-repository dependencies (the renderer, Wino.AI and the other Wino packages) are package references at the versions in `Directory.Packages.props`.
-`Wino.Tuval*` and `Wino.AI*` come only from Wino's own feed, `https://nuget.winomail.app/index.json`; the source mapping in `nuget.config` sends them there and everything else to nuget.org. Restore needs no sign-in. The `0.1.0-preview` versions that older commits use stay on nuget.org.
+`Wino.Tuval*`, `Wino.AI*` and `Wino.Mail.Contracts` come only from Wino's own feed, `https://nuget.winomail.app/index.json`; the source mapping in `nuget.config` sends them there and everything else to nuget.org. Restore needs no sign-in. The versions that older commits use stay on nuget.org, unlisted; they still restore.
 If a dependency change requires publication, audit and publish the version, then update every consumer.
 To test a change in the renderer or Wino.AI before it is published, build against a checkout of that repository with the switches above (`-p:WinoRendererRoot`, `-p:WinoAiRoot`, or the `-RendererRoot` and `-AiRoot` parameters of `start-wino.ps1`). This is allowed on a branch for testing only and is never committed: no committed project reference to another repository, no local feed or local package source, and no version change that points at an unpublished build. Before the work reaches `main`, publish the version and build against the packages: `main` references only published package versions. Each renderer package has its own version, so a change updates only the versions of the packages that were published for it.
-Publish with `scripts/publish-packages.ps1` in the repository that owns the package (Wino-Tuval or Wino-AI); its `AGENTS.md` has the steps. The script refuses a version that is on the feed and ends with a clean restore, so consumers can restore as soon as it succeeds. Never publish these packages to nuget.org, and never print or log the `WINO_R2_*` keys.
+Publish with `scripts/publish-packages.ps1` in the repository that owns the package (Wino-Tuval, Wino-AI, or Wino-Mail-API for `Wino.Mail.Contracts`); its `AGENTS.md` has the steps. The script refuses a version that is on the feed and ends with a clean restore, so consumers can restore as soon as it succeeds. Never publish these packages to nuget.org, and never print or log the `WINO_R2_*` keys.

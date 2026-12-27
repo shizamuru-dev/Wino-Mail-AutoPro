@@ -104,6 +104,7 @@ public static class CoreContainerSetup
         services.AddSingleton<ISenderBlockService, SenderBlockService>();
         services.AddTransient<IMailFilterProviderService, MailFilterProviderService>();
         services.AddSingleton<IAutomaticReplyService, AutomaticReplyService>();
+        services.AddSingleton<ICalendarAvailabilityService, CalendarAvailabilityService>();
         services.AddSingleton<ISharedMailboxService, SharedMailboxService>();
         services.AddTransient<IProviderFeatureAuthorizationService, ProviderFeatureAuthorizationService>();
         services.AddTransient<IAccountReauthenticationService, AccountReauthenticationService>();
@@ -119,6 +120,7 @@ public static class CoreContainerSetup
         services.AddTransient<IAccountRouteResolver, AccountRouteResolver>();
         services.AddTransient<IAccountSetupRunner, AccountSetupRunner>();
         services.AddTransient<IMailClientAccountImportService, Services.MailClientImport.MailClientAccountImportService>();
+        services.AddSingleton<IMailFileImportService, Services.MailFileImport.MailFileImportService>();
         services.AddTransient<IUnsubscriptionService, UnsubscriptionService>();
         services.AddTransient<IMailInvitationService, MailInvitationService>();
         services.AddSingleton<IAdditionalCalendarService, AdditionalCalendarService>();
