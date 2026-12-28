@@ -62,6 +62,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Snooze](feature-guide.md#snooze) | Hide a conversation until a chosen time. | yes | yes | yes | yes | yes | yes |
 | [Follow-up reminder](feature-guide.md#follow-up-reminder) | Bring back a sent message if nobody replies. | yes | yes | yes | yes | yes | yes |
 | [Ignore conversation](feature-guide.md#ignore-conversation) | Archive a conversation and keep later replies out. | yes | yes | yes | yes | yes | yes |
+| [Mailing lists](feature-guide.md#mailing-lists) | Scan the mail on the device for senders with an unsubscribe link, with bulk unsubscribe. | yes | yes | no | no | no | yes |
 | [Block sender](feature-guide.md#block-sender) | Move a sender's new mail to Junk. | yes | yes | yes | yes | yes | yes |
 | [Focused Inbox](feature-guide.md#focused-inbox) | Split the Outlook Inbox into Focused and Other. | yes | yes | yes | yes | yes | yes |
 | [Search](feature-guide.md#search) | Local and online mail search with scope and filters. | yes | yes | yes | yes | yes | yes |
@@ -78,7 +79,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Remote content and sender rules](feature-guide.md#remote-content-and-sender-rules) | Block remote content and trackers; per-sender rules. | yes | yes | yes | yes | yes | yes |
 | [Read receipts](feature-guide.md#read-receipts) | Answer read receipt requests and choose a default. | yes | yes | yes | yes | yes | yes |
 | [Smart content in messages](feature-guide.md#smart-content-in-messages) | Booking cards, copy code, dates and clickable links. | partial | yes | partial | partial | partial | partial |
-| [Rendering settings](feature-guide.md#rendering-settings) | Fonts, message dark mode, earlier messages and writing options. | yes | yes | yes | yes | yes | yes |
+| [Rendering settings](feature-guide.md#rendering-settings) | Fonts, message dark mode, earlier messages (with three styles on Windows, macOS and Linux) and writing options. | yes | yes | yes | yes | yes | yes |
 | [Spell check in several languages](feature-guide.md#rendering-settings) | Check spelling in more than one language at once. | yes | yes | no | no | no | yes |
 | [Mail preferences](feature-guide.md#mail-preferences) | Startup item, sync interval, undo, mark as read, delete protection. | yes | yes | yes | yes | yes | yes |
 | [Compose](feature-guide.md#compose) | Write, reply and forward with formatting and attachments. | yes | yes | partial | partial | partial | yes |
@@ -149,6 +150,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Switching apps](feature-guide.md#switching-apps) | Move between Mail, Calendar, People and To Do. | yes | yes | yes | yes | yes | yes |
 | [Show or hide app modes](feature-guide.md#show-or-hide-app-modes) | Choose which modes the app switcher shows. | yes | yes | ? | ? | ? | yes |
+| [Modes in their own windows](feature-guide.md#modes-in-their-own-windows) | Open Mail, Calendar, People or To Do in a window of its own, one window per mode. | yes | no | no | no | no | no |
 | [Separate taskbar entries per mode (Windows)](feature-guide.md#separate-taskbar-entries-per-mode-windows) | A taskbar icon for each mode. | yes | no | no | no | no | no |
 
 ## Wino Intelligence
@@ -163,6 +165,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Rewrite](feature-guide.md#rewrite) | Rewrite a draft for tone and clarity. | yes | yes | yes | yes | ? | yes |
 | [Wino Assistant](feature-guide.md#wino-assistant) | Type or speak requests that Wino carries out. | yes | yes | no | no | no | partial |
 | [What Wino remembers](feature-guide.md#what-wino-remembers) | Review and forget what the assistant remembers. | yes | yes | no | no | no | yes |
+| [MCP Server](feature-guide.md#mcp-server) | Let AI apps on this computer, such as Claude, read and change mail, calendar and tasks. | yes | yes | no | no | no | yes |
 
 ## Local AI
 

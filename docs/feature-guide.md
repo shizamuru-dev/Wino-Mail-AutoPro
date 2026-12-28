@@ -7,7 +7,7 @@ of which features exist on which platform, see the matrix in [feature-map.md](fe
 Any change that adds, moves, renames or removes a user-visible feature updates this guide and the matrix in the same
 commit.
 
-Platforms: Windows, macOS, iPhone, iPad, Android, Linux (beta)
+Platforms: Windows, macOS, iPhone, iPad, Android, Linux
 
 Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(unverified)` was not confirmed in the code.
 
@@ -51,11 +51,11 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Install
 - **What:** Get Wino Mail for your device.
 - **Where:**
-  - Windows: Microsoft Store, or a sideload package that updates through App Installer.
-  - macOS: a notarized DMG that updates itself with Sparkle (app menu > "Check for Updates…"). A Mac App Store package is also built, but the website says the store listing is coming soon.
+  - Windows: Microsoft Store, or a sideload package that updates through App Installer. A beta sideload installs next to it.
+  - macOS: Mac App Store, or a notarized DMG that updates itself with Sparkle (app menu > "Check for Updates…"). A beta DMG replaces the installed app and keeps its data.
   - iPhone and iPad: App Store (release status unverified).
   - Android: Google Play is the target. Not published yet; the app is tested from local APKs.
-  - Linux (beta, amd64 only): `.deb`, an Arch Linux package and a Fedora RPM. Header "More" menu > "Check for Updates…"; on Arch it opens the download page.
+  - Linux (amd64 only): `.deb`, an Arch Linux package and a Fedora RPM. Header "More" menu > "Check for Updates…"; on Arch it opens the download page.
 - **Needs:** Nothing. The app is free.
 - **Code:** `docs/releases.md`, `docs/releases-linux.md`, `docs/releases-android.md`
 
@@ -435,6 +435,13 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** On Outlook and Exchange the block "Runs on your mail server, also when Wino is closed". Elsewhere it "Runs while Wino syncs this account".
 - **Code:** `src/Wino.Mail.WinUI/Dialogs/BlockSenderDialog.xaml`, `src/Wino.Mail.Linux/Views/Dialogs/BlockSenderDialog.cs`
 
+### Mailing lists
+- **What:** "Scan" reads the mail on this device and shows every sender you can unsubscribe from, with the mail count of the last 30 days. You can scan again at any time, and stop a scan. Select senders and choose "Unsubscribe": one-click lists get the request, lists that take an email get one from your account, and the others stay with "Open website". The "Unsubscribed" tab keeps the ones you left; a scan never removes them. A sender that still sends mail more than 3 days later shows "Still sending" with "Block sender" and "Unsubscribe again".
+- **Where:**
+  - Windows, macOS, Linux: Settings > Mail > "Mailing lists", or "See all mailing lists" after you unsubscribe from an open message.
+- **Needs:** The message must have an unsubscribe header. Wino lists nothing before the first scan, and a scan finds only senders in downloaded mail. While the first synchronization or the background download of an account is not complete, the page shows "Not all mail is on this device yet" with the account names. Mail in Junk, Sent, Drafts and shared mailboxes is left out. Exchange accounts write the unsubscribe email in the composer instead of sending it.
+- **Code:** `src/Wino.Services/MailingListScanner.cs`, `src/Wino.Services/MailingListService.cs`, `src/Wino.Core/Services/MailingListUnsubscriber.cs`, `src/Wino.Mail.ViewModels/MailingListsPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/MailingListsPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/MailingListsPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/MailingListsPage.cs`
+
 ### Focused Inbox
 - **What:** Splits the Inbox into Focused and Other. Messages can be moved between the two, and you can always move a sender's mail to one of them.
 - **Where:**
@@ -579,7 +586,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** These are all on the Rendering page:
   - "Default font", "Font Family" and "Font Size".
   - "Dark mode for messages", with "How messages are darkened": "Adapt colors (recommended)" or "Invert everything".
-  - "Hide earlier messages in replies" and "Fold each earlier message separately".
+  - "Hide earlier messages in replies" and "Fold each earlier message separately". On Windows, macOS and Linux the second one shows each earlier message as its own bubble that opens and closes alone, with the date in the app's date and clock format, in the look of that system (macOS: a triangle on the left, a short movement when a message opens or closes unless "Reduce motion" is on, a shorter date in a narrow reader with the full date as the tooltip, "Open all" and "Close all" in the right-click menu, and an open message that follows these switches at once; Linux: a card with an arrow on the right); iPhone, iPad and Android show a row per message.
+  - "Earlier message style" (Windows, macOS and Linux, visible when both switches are on): "One line", "Picture and two lines" (default, with the contact picture) or "Compact group" (names in one column as wide as the longest, at most 20 characters, and the first words of each closed message). A preview below shows the style in the reader's theme, and an open message changes at once.
   - "Save attachments to" (Windows, macOS and Linux, under Reading): "Ask every time" or "This folder" with "Browse". The folder is kept on this device only: it is not synced or backed up. A folder that is gone (a removed drive) asks again.
   - Under "Writing": "Font for new messages", "Reply style", "Composer spellchecker", "Auto-correct", "Spellchecking language", "Suggest contacts when I type @" with "Add contact to", and "Keep formatting when pasting".
   - Windows, macOS and Linux: "Spellchecking languages" is a drop-down with a check box per language the system can check (Windows lists the languages added in Settings > Time & language > Language & region; macOS and Linux list their installed dictionaries), and the composer's spell check menu checks several too. Each word is judged by the checked languages written in its alphabet (all checked languages when none is): a Hebrew word by Hebrew, a Latin word by English and Turkish together, and it is marked only when none of those languages knows it, so mail in two languages (Hebrew and English, Turkish and English) is checked in both; its suggestions come from the language that marked it. Auto-correct follows the same rule: it uses the first checked language of the word's alphabet and leaves words another of them knows. iPhone, iPad and Android pick one language; picking one there replaces the list.
@@ -933,7 +941,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - On macOS, Linux, iPhone, iPad and Android an added or removed calendar shows in the open calendar at once.
   - Events of an added calendar have no Accept, Tentative or Decline on any platform, because there is nobody to answer.
 - **Needs:** Calendar on for the account. An internet connection for public holidays.
-- **Code:** `src/Wino.Mail.WinUI/Views/Account/AddCalendarPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AccountPages/AddCalendarPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/Accounts/AddCalendarPage.cs`, `src/Wino.Core/Services/AdditionalCalendarService.cs`, `distribution/holidayCalendars/`
+- **Code:** `src/Wino.Mail.WinUI/Views/Account/AddCalendarPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AccountPages/AddCalendarPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/Accounts/AddCalendarPage.cs`, `src/Wino.Core/Services/AdditionalCalendarService.cs`, `scripts/release/holidayCalendars/`
 
 ### Calendar sources
 - **What:** Calendars come from:
@@ -1087,6 +1095,14 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/PersonalizationPage.xaml`
 
+### Modes in their own windows
+- **What:** Mail, Calendar, People, To Do and Settings can each have a window of their own, all in one running app. A mode has at most one window: asking for a mode that already has a window brings that window to the front instead of switching another one.
+- **Where:**
+  - Windows: right-click a mode in the app switcher > "Open in new window" (not offered for Settings or the window's own mode). Picking a mode in the switcher that another window shows focuses that window. Holding Ctrl while launching Mail, Calendar, People or To Do when Wino already runs opens that mode in its own window, or focuses its window, also with the setting below off. Launching a mode from the taskbar, Start or a jump list focuses its window when it has one. Closing one of several windows only closes that window. Settings > General > General > "Open each mode in its own window" (off by default) always uses separate windows: the switcher, Start entries and notifications open or focus the window of their mode. Each mode then remembers its own window position.
+  - macOS, iPhone, iPad, Android, Linux: not available.
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Mail.WinUI/Services/ShellWindowRegistry.cs`, `src/Wino.Mail.WinUI/Models/ShellWindowState.cs`, `src/Wino.Mail.WinUI/Services/NavigationService.cs` (`IShellWindowNavigation.ActivateMode`), `src/Wino.Mail.WinUI/Controls/AppModeSwitcherControl.xaml`
+
 ### Separate taskbar entries per mode (Windows)
 - **What:** Each mode can have its own taskbar icon. "Keep taskbar icon when switching modes" turns this off.
 - **Where:** Windows only: Settings > General > General.
@@ -1179,6 +1195,21 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:** Windows, macOS and Linux: Settings > Wino Intelligence > Wino Assistant > "What Wino remembers".
 - **Needs:** Wino Intelligence.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceBrainPage.xaml`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/VoiceBrainPage.cs`
+
+### MCP Server
+- **What:** AI apps on the same computer (Claude Code, Claude Desktop, ChatGPT desktop, Codex and others that support MCP) use Wino: find and read mail, write drafts and mail, sort mail, and work with events and tasks. It is off until you turn it on. Settings:
+  - "Let AI apps on this computer use Wino". The AI app and its provider receive what it reads.
+  - "What they can do": "Read only" or "Read and make changes".
+  - "Accounts": a switch for each account.
+  - "Connected apps": "Connect an app" makes a key for each app and adds Wino to it: Claude Desktop opens and asks to install, Claude Code and ChatGPT/Codex get the setting directly. When Wino does not find the app, it copies the command or the setting. On macOS it always copies them for Claude Code and ChatGPT/Codex, because the system does not let Wino change the settings of other apps. "Remove" ends its access.
+  - "Recent changes": what AI apps changed since Wino started.
+- **Approval:** A small window (Windows: next to the system tray; macOS: under the menu bar icon or at the top right; Linux: where the desktop puts it) asks before mail or an invitation goes to another person, and before a large delete or archive and every delete of a draft. It shows the recipients, the mail and the attachments, with "Send", "Don't send" and "Edit in Wino". While Wino is locked, the same window asks for the PIN or Windows Hello, and that also unlocks Wino (macOS has no app lock). If no Wino window is open, Wino locks again 10 minutes after the last request of an AI app.
+- **Checks:** A mail without a recipient, a subject or a body is refused. The "Check before sending" settings apply too. On macOS an AI app cannot name a file by its path: it gives the HTML itself, and the user attaches files.
+- **Where:**
+  - Windows, macOS, Linux: Settings > General > MCP Server.
+  - iPhone, iPad, Android: not available.
+- **Needs:** Wino must be running (in the background is enough).
+- **Code:** `src/Wino.Core/Services/Mcp/`, `src/Wino.Mail.ViewModels/Mcp/`, `src/Wino.Mail.WinUI/Services/Mcp/McpApprovalService.cs`, `src/Wino.Mail.WinUI/Views/Mcp/McpApprovalView.xaml`, `src/Wino.Mail.WinUI/Views/Settings/McpServerPage.xaml`, `src/Wino.Mail.MacOS/Infrastructure/Mcp/`, `src/Wino.Mail.MacOS/Views/Mcp/`, `src/Wino.Mail.Linux/Infrastructure/Mcp/`, `src/Wino.Mail.Linux/Views/Mcp/`
 
 ---
 
@@ -1312,7 +1343,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Companion (system tray / menu bar)
 - **What:** A small "Wino at a glance" window. It shows calendar events, unread messages (with Mark read and Archive), tasks ("My Day" or "Based on due date") and favorite contacts, and has a "Global companion shortcut".
 - **Where:**
-  - Windows: Settings > General > Companion; open it from the tray icon.
+  - Windows: Settings > General > Companion; open it from the tray icon. Right-click the icon to open Wino Mail, Wino Calendar, Wino People, or Wino To Do. A hidden mode is left off the menu. With separate mode windows on, each item opens that mode's window.
   - macOS: same page; open it from the menu bar icon. Right-click the icon to open Wino Mail or Wino Calendar.
   - Other platforms: not available.
 - **Needs:** Nothing.

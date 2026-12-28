@@ -601,6 +601,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         base.ViewDidLayout();
         ApplyWidthState(View.Bounds.Width);
         FitInvitationDetail();
+        _replyBubbles?.SetWidth(_mailView.Frame.Width);
         var dark = IsDarkAppearance();
         if (dark == _dark || _reader is null || _disposedReader) return;
         _dark = dark;
@@ -697,7 +698,13 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             return _recipientRows.Dump() + $" card={_personHub.IsShown}";
         }));
         // "reader-frames": frames drawn so far and whether the view counts as visible (animations run only then).
-        MacDebugBridge.Register("reader-menu", _ => ReaderDebugAsync(() => LastReaderMenu));
+        MacDebugBridge.Register("reader-menu", _ => ReaderDebugAsync(() => $"{LastReaderMenu} theme={CreateMenu().Appearance?.Name} message={(_dark ? "dark" : "light")}"));
+        MacDebugBridge.Register("reader-find", args => ReaderDebugAsync(() =>
+        {
+            ViewModel.OpenFind();
+            ViewModel.FindQuery = string.Join(' ', args);
+            return ViewModel.FindStatusText;
+        }));
         MacDebugBridge.Register("reader-frames", _ => ReaderDebugAsync(() =>
             $"frames={_mailView.Controller.FrameCount} visible={_mailView.Controller.IsVisible} lastFrameMs={_mailView.Controller.LastFrameMs:F1}"));
         MacDebugBridge.Register("reader-pointer", args => ReaderDebugAsync(() =>
@@ -708,14 +715,19 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             _mailView.LinkHoverChanged += OnHover;
             var controller = _mailView.Controller;
             controller.PointerMoved(point, Wino.Tuval.Platform.KeyModifiers.None);
-            if (args.Length > 2 && args[2] == "click")
-            {
+            if (args.Length > 2 && args[2] is "press" or "click")
                 controller.PointerPressed(point, Wino.Tuval.Platform.PointerButtons.Left, Wino.Tuval.Platform.KeyModifiers.None, Wino.Tuval.Platform.PointerKind.Mouse, 1);
+            if (args.Length > 2 && args[2] == "click")
                 controller.PointerReleased(point, Wino.Tuval.Platform.PointerButtons.Left, Wino.Tuval.Platform.KeyModifiers.None);
-            }
 
             _mailView.LinkHoverChanged -= OnHover;
             return $"hover={hovered ?? "unchanged"} targetBar={(_linkTarget.Hidden ? "hidden" : "shown")}";
+        }));
+        // "reader-key NAME": an engine key such as Tab, Enter or Space in the body.
+        MacDebugBridge.Register("reader-key", args => ReaderDebugAsync(() =>
+        {
+            View.Window?.MakeFirstResponder(_mailView);
+            return _mailView.Controller.KeyDown(Enum.Parse<Wino.Tuval.Platform.Key>(args[0]), Wino.Tuval.Platform.KeyModifiers.None) ? "handled" : "not handled";
         }));
         // "reader-more" lists the bar's More menu; "reader-more TITLE" runs the entry with that title.
         MacDebugBridge.Register("reader-more", args => ReaderDebugAsync(() => RunMenu(
@@ -784,6 +796,13 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
 
     private void PreferenceChanged(object? sender, string name)
     {
+        if (name is nameof(IPreferencesService.IsReaderFoldingEnabled) or nameof(IPreferencesService.IsConversationFoldingEnabled)
+            or nameof(IPreferencesService.ReaderFont) or nameof(IPreferencesService.ReaderFontSize))
+        {
+            NSApplication.SharedApplication.BeginInvokeOnMainThread(() => ReaderPreferenceChanged(name));
+            return;
+        }
+
         if (name != nameof(IPreferencesService.IsShowActionLabelsEnabled)) return;
         NSApplication.SharedApplication.BeginInvokeOnMainThread(() => _commandBar.ShowsLabels = ViewModel.PreferencesService.IsShowActionLabelsEnabled);
     }
@@ -792,6 +811,8 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
     {
         if (_reader is null || _disposedReader) return;
         _disposedReader = true;
+        _replyBubbles?.StopWatching();
+        _systemColorsChanged?.Dispose();
         _linkTarget.Clear();
         ViewModel.PrintPresenter = null!;
         try { await _reader.ClearAsync(); _reader.Detach(); }
